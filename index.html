@@ -48,6 +48,7 @@
     font-family: inherit;
   }
   .room-box button:hover { background: #16a34a; }
+  .room-box button:disabled { opacity: 0.5; cursor: not-allowed; }
   .status {
     font-size: 0.85rem;
     padding: 8px 16px;
@@ -119,7 +120,7 @@
 <h1>🎧 اتاق صوتی زنده</h1>
 
 <div class="room-box">
-  <input id="roomInput" type="text" placeholder="نام اتاق (مثلاً: ali-room)" value="room-" />
+  <input id="roomInput" type="text" placeholder="نام اتاق" />
   <button id="joinBtn">ورود به اتاق</button>
 </div>
 
@@ -144,10 +145,11 @@
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 // ============================================================
-// پیکربندی
+// پیکربندی — بروکر عمومی EMQX (نسخه چین، دسترسی پایدارتر از ایران)
 // ============================================================
 const CONFIG = {
-  MQTT_URL: 'wss://broker.emqx.io:8084/mqtt',
+  // 🔹 اگر این آدرس ناپایدار بود، به 'wss://broker.emqx.io:8084/mqtt' تغییر دهید
+  MQTT_URL: 'wss://broker-cn.emqx.io:8084/mqtt',
   ICE_SERVERS: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
@@ -163,7 +165,7 @@ const state = {
   room: null,
   mqtt: null,
   mqttConnected: false,
-  peers: {},         // { peerId: { pc, senderTracks, needsOffer } }
+  peers: {},          // { peerId: { pc, senders } }
   localStream: null,
   micActive: false,
   audioCtx: null,
@@ -175,12 +177,12 @@ const state = {
 // ============================================================
 // DOM
 // ============================================================
-const statusEl   = document.getElementById('status');
-const micBtn     = document.getElementById('micBtn');
-const joinBtn    = document.getElementById('joinBtn');
-const roomInput  = document.getElementById('roomInput');
-const levelBar   = document.getElementById('levelBar');
-const peerCountEl= document.getElementById('peerCount');
+const statusEl    = document.getElementById('status');
+const micBtn      = document.getElementById('micBtn');
+const joinBtn     = document.getElementById('joinBtn');
+const roomInput   = document.getElementById('roomInput');
+const levelBar    = document.getElementById('levelBar');
+const peerCountEl = document.getElementById('peerCount');
 
 function setStatus(msg, cls = '') {
   statusEl.textContent = msg;
@@ -200,7 +202,6 @@ function makeAudioEl(peerId) {
     el.autoplay = true;
     el.playsInline = true;
     el.id = 'audio_' + peerId;
-    // نیازی به اضافه شدن به DOM نیست ولی برای دیباگ می‌توان اضافه کرد
     document.body.appendChild(el);
     state.remoteAudioEls[peerId] = el;
   }
@@ -224,7 +225,7 @@ function connectMQTT() {
     const client = mqtt.connect(CONFIG.MQTT_URL, {
       clientId: 'rtc_' + Math.random().toString(16).slice(2, 10),
       clean: true,
-      connectTimeout: 10000,
+      connectTimeout: 12000,
       reconnectPeriod: 3000,
     });
 
@@ -244,7 +245,6 @@ function connectMQTT() {
 async function joinRoom(roomName) {
   state.room = roomName;
 
-  // 1. اعلام ورود
   state.mqtt.subscribe(topic(roomName, 'announce'));
   state.mqtt.subscribe(topic(roomName, 'bye'));
   state.mqtt.subscribe(topicPeer(roomName, state.myId, 'signal'));
@@ -254,12 +254,12 @@ async function joinRoom(roomName) {
 
   state.mqtt.on('message', onMQTTMessage);
 
-  // 2. خودم را اعلام می‌کنم
+  // اعلام ورود
   state.mqtt.publish(topic(roomName, 'announce'), JSON.stringify({
     type: 'join', peerId: state.myId, ts: Date.now()
   }));
 
-  // 3. از دیگران می‌خواهم خودشان را معرفی کنند
+  // درخواست شناسایی سایرین
   setTimeout(() => {
     state.mqtt.publish(topic(roomName, 'announce'), JSON.stringify({
       type: 'discover', peerId: state.myId
@@ -277,27 +277,18 @@ async function onMQTTMessage(topicStr, payload) {
   let msg;
   try { msg = JSON.parse(payload.toString()); } catch { return; }
 
-  const roomPrefix = `rtc-room/${state.room}/`;
-
-  // پیام‌های عمومی اتاق
   if (topicStr === topic(state.room, 'announce')) {
     if (msg.peerId === state.myId) return;
 
     if (msg.type === 'join' || msg.type === 'discover') {
-      // به تازه‌وارد پاسخ می‌دهم که هستم
       state.mqtt.publish(topic(state.room, 'announce'), JSON.stringify({
         type: 'here', peerId: state.myId
       }));
-      // اگر تازه‌وارد هست و من قدیمی، من offer می‌دهم
       if (msg.type === 'join' && !state.peers[msg.peerId]) {
         createPeerAndOffer(msg.peerId);
       }
     } else if (msg.type === 'here') {
-      // کسی هست، اگر قبلاً باهاش ارتباط ندارم، او offer می‌دهد (role: قدیمی‌ها offer می‌دهند)
-      // پس منتظر offer او می‌مانم — کاری لازم نیست
-      // اما برای اطمینان، اگر بعد از چند ثانیه ارتباطی نبود، خودم offer می‌دهم
       if (!state.peers[msg.peerId]) {
-        // تأخیر تصادفی برای جلوگیری از تداخل
         setTimeout(() => {
           if (!state.peers[msg.peerId]) createPeerAndOffer(msg.peerId);
         }, 500 + Math.random() * 800);
@@ -306,12 +297,9 @@ async function onMQTTMessage(topicStr, payload) {
   }
 
   if (topicStr === topic(state.room, 'bye')) {
-    if (msg.peerId && msg.peerId !== state.myId) {
-      closePeer(msg.peerId);
-    }
+    if (msg.peerId && msg.peerId !== state.myId) closePeer(msg.peerId);
   }
 
-  // پیام‌های خطاب به من
   if (topicStr === topicPeer(state.room, state.myId, 'offer')) {
     await handleOffer(msg.from, msg.sdp);
   }
@@ -348,13 +336,6 @@ function createPeerConnection(peerId) {
     el.play().catch(err => console.warn('پخش صدا نیاز به تعامل دارد:', err));
   };
 
-  pc.onconnectionstatechange = () => {
-    if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) {
-      // تلاش مجدد نمی‌کنیم، فقط منتظر می‌مانیم
-    }
-  };
-
-  // اگر میکروفون فعال است، track را اضافه می‌کنم
   const senders = [];
   if (state.localStream) {
     state.localStream.getAudioTracks().forEach(track => {
@@ -370,11 +351,9 @@ function createPeerConnection(peerId) {
 
 async function createPeerAndOffer(peerId) {
   const pc = createPeerConnection(peerId);
-
   try {
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-
     state.mqtt.publish(topicPeer(state.room, peerId, 'offer'), JSON.stringify({
       from: state.myId,
       sdp: pc.localDescription
@@ -386,12 +365,10 @@ async function createPeerAndOffer(peerId) {
 
 async function handleOffer(peerId, sdp) {
   const pc = createPeerConnection(peerId);
-
   try {
     await pc.setRemoteDescription(new RTCSessionDescription(sdp));
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
-
     state.mqtt.publish(topicPeer(state.room, peerId, 'answer'), JSON.stringify({
       from: state.myId,
       sdp: pc.localDescription
@@ -445,17 +422,15 @@ async function startMic() {
       }
     });
 
-    // ★★★ مهم: صدای خودم را پخش نمی‌کنم ★★★
-    // localStream فقط به senders اضافه می‌شود، به هیچ audio element وصل نمی‌شود.
+    // ★ localStream فقط به senders اضافه می‌شود، به هیچ audio element وصل نمی‌شود
+    // → صدای خودم به خودم برنمی‌گردد
 
-    // افزودن track به همه peerهای موجود
     for (const peerId in state.peers) {
       const peer = state.peers[peerId];
       state.localStream.getAudioTracks().forEach(track => {
         const sender = peer.pc.addTrack(track, state.localStream);
         peer.senders.push(sender);
       });
-      // Renegotiate در صورت نیاز
       if (peer.pc.signalingState === 'stable') {
         try {
           const offer = await peer.pc.createOffer();
@@ -468,9 +443,7 @@ async function startMic() {
       }
     }
 
-    // تحلیل سطح صدا (فقط برای نمایش)
     setupLevelMeter();
-
     state.micActive = true;
     micBtn.classList.add('active');
     setStatus('🔴 میکروفون فعال است — صدای شما برای همه پخش می‌شود', 'connected');
@@ -491,7 +464,6 @@ function stopMic() {
       try { peer.pc.removeTrack(sender); } catch {}
     });
     peer.senders = [];
-    // Renegotiate
     if (peer.pc.signalingState === 'stable') {
       peer.pc.createOffer().then(offer => {
         return peer.pc.setLocalDescription(offer);
@@ -546,15 +518,12 @@ function stopLevelMeter() {
 // ============================================================
 joinBtn.addEventListener('click', async () => {
   const room = roomInput.value.trim() || 'room-default';
-  if (state.room) {
-    // اگر قبلاً وارد شده، ابتدا خارج شو
-    leaveRoom();
-  }
+  if (state.room) leaveRoom();
   joinBtn.disabled = true;
   setStatus('🔄 در حال اتصال به بروکر MQTT...');
   const ok = await connectMQTT();
   if (!ok) {
-    setStatus('❌ اتصال به بروکر MQTT ناموفق بود', 'error');
+    setStatus('❌ اتصال به بروکر MQTT ناموفق بود — دوباره تلاش کنید', 'error');
     joinBtn.disabled = false;
     return;
   }
@@ -573,7 +542,6 @@ micBtn.addEventListener('click', async () => {
 });
 
 function leaveRoom() {
-  // اعلام خروج
   if (state.mqtt && state.mqttConnected && state.room) {
     state.mqtt.publish(topic(state.room, 'bye'), JSON.stringify({ peerId: state.myId }));
     for (const peerId in state.peers) closePeer(peerId);
