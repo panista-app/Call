@@ -2,2203 +2,598 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>نبرد پایگاه‌ها 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>اتاق صوتی WebRTC + MQTT</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;color:#fff}
-#game{position:fixed;inset:0}canvas{display:block}
-.hud{position:fixed;z-index:10;pointer-events:none}.hud *{pointer-events:auto}
-#resources{top:8px;left:8px;background:rgba(10,15,25,.75);backdrop-filter:blur(8px);border:1px solid rgba(100,180,255,.2);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.6;min-width:170px;box-shadow:0 4px 20px rgba(0,0,0,.4)}
-#resources .row{display:flex;justify-content:space-between;gap:10px}
-#resources .label{opacity:.75;font-size:.85em}
-#resources .val{font-weight:800;color:#7fd7ff}
-#resources .val.money{color:#ffd84d}#resources .val.income{color:#6fef6f}
-#resources .missiles{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
-.mdot{width:10px;height:10px;border-radius:50%;background:#1a1a1a;border:1px solid #333;transition:all .3s}
-.mdot.ready{background:#33d17a;box-shadow:0 0 8px #33d17a}
-.mdot.cooldown{background:#e8a33d;box-shadow:0 0 4px #e8a33d}
-.mdot.empty{background:#2a2a2a}
-#topbtns{top:130px;left:8px;display:flex;flex-direction:column;gap:6px}
-.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid rgba(100,180,255,.25);background:rgba(10,15,25,.75);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;cursor:pointer;transition:all .15s;box-shadow:0 2px 10px rgba(0,0,0,.3)}
-.iconbtn:active{transform:scale(.92);background:rgba(60,120,180,.6)}
-.iconbtn.active{background:rgba(60,200,120,.6);border-color:#4ade80}
-#minimap-wrap{top:8px;right:8px;width:190px;height:190px;background:rgba(10,15,25,.9);border:1px solid rgba(100,180,255,.3);border-radius:14px;overflow:hidden;backdrop-filter:blur(6px);box-shadow:0 4px 20px rgba(0,0,0,.5)}
-#minimap{width:100%;height:100%;display:block}
-#minimap-toggle{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:7px;background:rgba(0,0,0,.7);border:none;color:#fff;font-size:13px;cursor:pointer}
-#minimap-wrap.collapsed{width:36px;height:36px}
-#minimap-wrap.collapsed #minimap{display:none}
-#joystick{bottom:22px;left:22px;right:auto;direction:ltr;width:118px;height:118px;border-radius:50%;background:radial-gradient(circle,rgba(100,180,255,.1),rgba(0,0,0,.3));border:2px solid rgba(100,180,255,.35);position:fixed;touch-action:none;box-shadow:0 4px 20px rgba(0,0,0,.4);z-index:10}
-#stick{position:absolute;top:50%;left:50%;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle,rgba(100,180,255,.8),rgba(60,120,180,.5));transform:translate(-50%,-50%);border:2px solid rgba(150,210,255,.8);box-shadow:0 0 12px rgba(100,180,255,.5)}
-#actionbtns{bottom:22px;right:22px;display:flex;flex-direction:column;align-items:center;gap:12px}
-.round{width:70px;height:70px;border-radius:50%;border:2px solid rgba(255,100,100,.5);background:radial-gradient(circle,rgba(220,60,60,.75),rgba(120,20,20,.6));color:#fff;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(6px);transition:transform .05s;box-shadow:0 4px 15px rgba(200,50,50,.4);position:relative}
-.round:active{transform:scale(.9)}
-.round.small{width:54px;height:54px;font-size:19px;background:radial-gradient(circle,rgba(60,120,220,.75),rgba(20,50,120,.6));border-color:rgba(100,160,255,.5);box-shadow:0 4px 15px rgba(50,100,200,.4)}
-.round.build{background:radial-gradient(circle,rgba(80,190,80,.75),rgba(20,100,20,.6));border-color:rgba(100,255,100,.5);box-shadow:0 4px 15px rgba(50,180,50,.4)}
-.round.cd::after{content:attr(data-cd);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.7);border-radius:50%;font-size:16px;font-weight:800;color:#ff8888}
-#buildmenu{position:fixed;top:50%;right:8px;transform:translateY(-50%);width:170px;max-height:85vh;padding:8px;background:rgba(10,15,25,.92);backdrop-filter:blur(10px);border:1px solid rgba(100,180,255,.3);border-radius:14px;display:none;z-index:20;overflow-y:auto;box-shadow:0 8px 30px rgba(0,0,0,.6)}
-#buildmenu.open{display:block}
-#buildmenu .title{font-size:12px;font-weight:700;margin-bottom:8px;color:#7fd7ff;text-align:center}
-.bcard{display:flex;align-items:center;gap:8px;padding:8px;margin-bottom:6px;border-radius:9px;background:rgba(30,40,60,.8);border:1px solid rgba(100,180,255,.15);cursor:pointer;transition:all .15s}
-.bcard:active{transform:scale(.97);background:rgba(50,80,120,.8)}
-.bcard.selected{border-color:#4ade80;background:rgba(40,120,60,.6);box-shadow:0 0 12px rgba(74,222,128,.4)}
-.bcard.disabled{opacity:.4}
-.bcard .ico{font-size:22px;width:28px;text-align:center}
-.bcard .info{flex:1}
-.bcard .name{font-size:11px;font-weight:700;margin-bottom:2px}
-.bcard .cost{font-size:10px;color:#ffd84d}
-#ghostbar{position:fixed;bottom:190px;left:50%;transform:translateX(-50%);display:none;gap:10px;z-index:21}
-#ghostbar.open{display:flex}
-#ghostbar .btn{padding:12px 22px;border-radius:11px;font-size:14px;font-weight:800;cursor:pointer;border:none;box-shadow:0 4px 15px rgba(0,0,0,.4)}
-#ghostbar .ok{background:linear-gradient(to bottom,#4ade80,#22a04e);color:#052}
-#ghostbar .no{background:linear-gradient(to bottom,#ef4444,#b02020);color:#fff}
-#missilepanel{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(4px);display:none;z-index:30;align-items:center;justify-content:center;padding:20px}
-#missilepanel.open{display:flex}
-#missilepanel .inner{background:linear-gradient(135deg,#141826,#0e1220);border:1px solid rgba(100,180,255,.3);border-radius:16px;padding:18px;max-width:560px;width:100%;max-height:82vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.8)}
-#missilepanel h3{margin-bottom:14px;font-size:17px;color:#7fd7ff;text-align:center}
-.mrow{display:flex;align-items:center;gap:12px;padding:10px;border-radius:11px;background:rgba(30,40,60,.7);border:1px solid rgba(100,180,255,.15);margin-bottom:8px;cursor:pointer;transition:all .15s}
-.mrow:active{background:rgba(50,80,120,.8);transform:scale(.98)}
-.mrow .svg{width:56px;height:32px;flex-shrink:0}
-.mrow .info{flex:1;font-size:12px}
-.mrow .info .name{font-weight:800;font-size:14px;margin-bottom:3px;color:#fff}
-.mrow .info .stats{opacity:.75;font-size:11px;line-height:1.5}
-.mrow .price{font-weight:800;color:#ffd84d;font-size:14px}
-#cmdoverlay{position:fixed;inset:0;background:rgba(0,10,30,.35);display:none;z-index:15;cursor:crosshair}
-#cmdoverlay.open{display:block}
-#cmdoverlay .hint{position:absolute;top:24px;left:50%;transform:translateX(-50%);background:rgba(10,20,40,.9);padding:10px 20px;border-radius:10px;font-size:14px;border:1px solid rgba(100,180,255,.3);box-shadow:0 4px 20px rgba(0,0,0,.5)}
-#satoverlay{position:fixed;inset:0;background:rgba(0,25,15,.25);display:none;z-index:16;cursor:crosshair}
-#satoverlay.open{display:block}
-#satoverlay .hint{position:absolute;top:24px;left:50%;transform:translateX(-50%);background:rgba(0,20,10,.9);padding:10px 20px;border-radius:10px;font-size:14px;border:1px solid rgba(0,255,100,.4);box-shadow:0 0 30px rgba(0,255,100,.3);color:#0f0;font-family:monospace}
-#satoverlay::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,255,100,.08) 0,rgba(0,255,100,.08) 1px,transparent 1px,transparent 3px),repeating-linear-gradient(90deg,rgba(0,255,100,.08) 0,rgba(0,255,100,.08) 1px,transparent 1px,transparent 3px);pointer-events:none}
-#satoverlay .crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:60px;height:60px;border:2px solid #0f0;border-radius:50%;box-shadow:0 0 20px #0f0,inset 0 0 20px rgba(0,255,0,.3);pointer-events:none}
-#satoverlay .crosshair::before,#satoverlay .crosshair::after{content:'';position:absolute;background:#0f0}
-#satoverlay .crosshair::before{top:50%;left:-20px;right:-20px;height:2px;transform:translateY(-50%)}
-#satoverlay .crosshair::after{left:50%;top:-20px;bottom:-20px;width:2px;transform:translateX(-50%)}
-#missilecam{position:fixed;inset:0;display:none;z-index:18;pointer-events:none}
-#missilecam.open{display:block}
-#missilecam .label{position:absolute;top:20px;left:20px;background:rgba(0,0,0,.75);padding:8px 14px;border-radius:8px;font-size:13px;color:#0f0;border:1px solid rgba(0,255,0,.4);font-family:monospace}
-#missilecam .frame{position:absolute;inset:20px;border:2px solid rgba(0,255,0,.15);border-radius:8px;pointer-events:none}
-#missilecam .frame::before,#missilecam .frame::after{content:'';position:absolute;width:30px;height:30px}
-#missilecam .frame::before{top:-2px;left:-2px;border-top:2px solid #0f0;border-left:2px solid #0f0}
-#missilecam .frame::after{bottom:-2px;right:-2px;border-bottom:2px solid #0f0;border-right:2px solid #0f0}
-#kbhint{position:fixed;bottom:230px;right:14px;font-size:11px;opacity:.4;text-align:right;line-height:1.7;z-index:5;pointer-events:none}
-#mainmenu{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(6px);z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
-#mainmenu.open{display:flex}
-#mainmenu button{padding:14px 34px;font-size:15px;border-radius:12px;border:1px solid rgba(100,180,255,.3);background:linear-gradient(135deg,rgba(30,40,60,.95),rgba(20,25,40,.95));color:#fff;cursor:pointer;min-width:220px;font-weight:700}
-#mainmenu button:active{transform:scale(.97)}
-#toast{position:fixed;top:60px;right:10px;background:rgba(10,15,25,.92);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;z-index:200;display:none;border:1px solid rgba(100,180,255,.3);text-align:right;box-shadow:0 4px 15px rgba(0,0,0,.5);max-width:280px;pointer-events:none;direction:rtl}
-#toast.show{display:block;animation:toastSlideIn .3s ease}
-@keyframes toastSlideIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
-#toast.alert{background:rgba(120,20,20,.92);border-color:rgba(255,100,100,.5)}
-#toast.success{background:rgba(20,80,30,.92);border-color:rgba(74,222,128,.5)}
-#damagefx{position:fixed;inset:0;background:radial-gradient(circle,transparent 40%,rgba(255,0,0,.5) 100%);pointer-events:none;opacity:0;z-index:190;transition:opacity .2s}
-#damagefx.show{opacity:1}
-#splash{position:fixed;inset:0;z-index:100;background:linear-gradient(135deg,#0a1525 0%,#1a0f20 50%,#2a0a0a 100%);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
-#splash::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 20% 20%,rgba(100,180,255,.15),transparent 50%),radial-gradient(circle at 80% 80%,rgba(255,100,100,.15),transparent 50%);pointer-events:none}
-.lobby-screen{position:relative;z-index:2;width:100%;max-width:520px;display:none;flex-direction:column;align-items:center;padding:20px}
-.lobby-screen.active{display:flex}
-.lobby-title{font-size:30px;margin-bottom:6px;text-align:center;background:linear-gradient(to bottom,#fff,#7fd7ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.lobby-sub{opacity:.7;margin-bottom:24px;text-align:center;font-size:13px}
-.countries-row{display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap;justify-content:center}
-.country{width:130px;padding:18px 12px;border-radius:16px;background:linear-gradient(135deg,rgba(30,40,60,.9),rgba(20,25,40,.9));border:2px solid transparent;text-align:center;cursor:pointer;transition:all .2s;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-.country:hover{transform:translateY(-4px)}
-.country.selected{border-color:#4ade80;box-shadow:0 6px 25px rgba(74,222,128,.5)}
-.country .flag{font-size:40px}
-.country .name{font-weight:800;margin-top:8px;font-size:15px}
-.country .desc{font-size:10px;opacity:.7;margin-top:6px}
-.lobby-btn{padding:14px 40px;font-size:15px;font-weight:800;border-radius:12px;border:none;cursor:pointer;min-width:240px;margin-bottom:10px;transition:all .2s}
-.lobby-btn.primary{background:linear-gradient(to bottom,#4ade80,#22a04e);color:#052;box-shadow:0 8px 25px rgba(34,197,94,.5)}
-.lobby-btn.secondary{background:linear-gradient(135deg,rgba(30,40,60,.95),rgba(20,25,40,.95));color:#fff;border:1px solid rgba(100,180,255,.3)}
-.lobby-btn:disabled{opacity:.4;cursor:not-allowed}
-.lobby-btn:not(:disabled):hover{transform:translateY(-2px)}
-.mode-icon{font-size:36px;margin-bottom:6px}
-.mode-label{font-weight:800;font-size:15px;margin-bottom:4px}
-.mode-desc{font-size:11px;opacity:.65;line-height:1.5}
-.input-text{width:100%;max-width:340px;padding:12px 14px;border-radius:10px;border:1px solid rgba(100,180,255,.3);background:rgba(10,15,25,.7);color:#fff;font-size:14px;font-family:monospace;text-align:center;margin-bottom:14px;outline:none}
-.input-text:focus{border-color:#4ade80;box-shadow:0 0 12px rgba(74,222,128,.3)}
-#net-waiting{display:none;flex-direction:column;align-items:center;margin-top:20px}
-#net-waiting.active{display:flex}
-.spinner{width:48px;height:48px;border:3px solid rgba(100,180,255,.2);border-top:3px solid #4ade80;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:16px}
-@keyframes spin{to{transform:rotate(360deg)}}
-.wait-text{font-size:14px;opacity:.8;text-align:center;margin-bottom:14px}
-.net-status{font-size:12px;margin-top:12px;padding:8px 14px;border-radius:8px;background:rgba(0,0,0,.5);text-align:center;max-width:340px}
-.net-status.ok{color:#4ade80;border:1px solid rgba(74,222,128,.3)}
-.net-status.err{color:#ff6666;border:1px solid rgba(255,100,100,.3)}
-#countdown{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.85);pointer-events:none}
-#countdown.active{display:flex}
-.count-num{font-size:120px;font-weight:900;color:#4ade80;text-shadow:0 0 40px rgba(74,222,128,.8);animation:countPulse 1s ease-out}
-@keyframes countPulse{from{transform:scale(2);opacity:0}to{transform:scale(1);opacity:1}}
-#settingspanel{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(6px);z-index:60;display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
-#settingspanel.open{display:flex}
-#settingspanel .inner{background:linear-gradient(135deg,#141826,#0e1220);border:1px solid rgba(100,180,255,.3);border-radius:16px;padding:18px;max-width:480px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.8)}
-#settingspanel h3{margin-bottom:16px;font-size:17px;color:#7fd7ff;text-align:center}
-#settingspanel .srow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid rgba(100,180,255,.1);flex-wrap:wrap}
-#settingspanel .srow label{font-size:13px;min-width:140px;flex-shrink:0}
-#settingspanel input[type=range]{flex:1;min-width:100px;height:6px;background:rgba(100,180,255,.2);border-radius:3px;outline:none;-webkit-appearance:none;appearance:none}
-#settingspanel input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:linear-gradient(to bottom,#4ade80,#22a04e);cursor:pointer;box-shadow:0 2px 8px rgba(34,197,94,.5)}
-#settingspanel .sval{min-width:50px;text-align:left;font-weight:800;color:#ffd84d;font-size:13px}
-#settingspanel .btnrow{display:flex;gap:10px;margin-top:18px}
-#settingspanel .btn2{flex:1;padding:12px;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;border:1px solid rgba(100,180,255,.3);background:linear-gradient(135deg,rgba(30,40,60,.95),rgba(20,25,40,.95));color:#fff}
-#settingspanel .btn2.primary{background:linear-gradient(to bottom,#4ade80,#22a04e);color:#052;border-color:transparent}
-@media (pointer:coarse) {
-  #resources { font-size:11px; padding:5px 8px; min-width:130px; }
-  #topbtns { top:88px; gap:5px; }
-  #minimap-wrap { width:110px; height:110px; }
-  #joystick { width:85px; height:85px; }
-  #stick { width:40px; height:40px; }
-  #actionbtns { gap:7px; }
-  .round { width:54px; height:54px; font-size:20px; }
-  .round.small { width:42px; height:42px; font-size:16px; }
-  #buildmenu { width:140px; padding:6px; }
-  #ghostbar { bottom:130px; }
-  #kbhint { display:none; }
-  .lobby-title { font-size:22px; }
-  .country { width:100px; padding:12px 8px; }
-  .lobby-btn { padding:12px 30px; font-size:14px; min-width:200px; }
-  .count-num { font-size:80px; }
-}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: system-ui, -apple-system, sans-serif;
+    padding: 20px;
+  }
+  h1 { font-size: 1.2rem; font-weight: 600; text-align: center; }
+  .room-box {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    max-width: 360px;
+  }
+  .room-box input {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 0.95rem;
+    outline: none;
+  }
+  .room-box input:focus { border-color: #22c55e; }
+  .room-box button {
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: none;
+    background: #22c55e;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .room-box button:hover { background: #16a34a; }
+  .status {
+    font-size: 0.85rem;
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    text-align: center;
+    max-width: 90vw;
+    word-break: break-all;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .status.connected { border-color: #22c55e; color: #86efac; }
+  .status.error { border-color: #ef4444; color: #fca5a5; }
+  .status.warn { border-color: #eab308; color: #fde047; }
+  button.mic {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 4px solid #334155;
+    background: #1e293b;
+    color: #94a3b8;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  button.mic svg { width: 60px; height: 60px; fill: currentColor; }
+  button.mic:hover:not(:disabled) { border-color: #475569; }
+  button.mic:active:not(:disabled) { transform: scale(0.95); }
+  button.mic.active {
+    border-color: #22c55e;
+    color: #fff;
+    background: #16a34a;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.6); }
+    70% { box-shadow: 0 0 0 24px rgba(34,197,94,0); }
+    100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+  }
+  button.mic:disabled { opacity: 0.35; cursor: not-allowed; animation: none; }
+  .level-meter {
+    width: 200px;
+    height: 8px;
+    background: #1e293b;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .level-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+    transition: width 0.08s ease;
+  }
+  .peers {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    text-align: center;
+  }
+  .peers b { color: #22c55e; }
 </style>
 </head>
 <body>
-<div id="game"></div>
-<div id="resources" class="hud" style="display:none">
-  <div class="row"><span class="label">💰 پول</span><span class="val money" id="r-money">1500</span></div>
-  <div class="row"><span class="label">⚡ انرژی</span><span class="val" id="r-energy">0/0</span></div>
-  <div class="row"><span class="label">🏭 درآمد</span><span class="val income" id="r-income">+0/s</span></div>
-  <div class="missiles" id="missile-dots"></div>
-</div>
-<div id="topbtns" class="hud" style="display:none">
-  <div class="iconbtn" id="btn-menu">☰</div>
-  <div class="iconbtn" id="btn-cmd">🗺️</div>
-  <div class="iconbtn" id="btn-sat">📡</div>
-  <div class="iconbtn" id="btn-missilepanel">🚀</div>
-</div>
-<div id="minimap-wrap" class="hud" style="display:none">
-  <canvas id="minimap" width="190" height="190"></canvas>
-  <button id="minimap-toggle">−</button>
-</div>
-<div id="joystick" style="display:none"><div id="stick"></div></div>
-<div id="actionbtns" class="hud" style="display:none">
-  <div class="round small build" id="btn-build">🔨</div>
-  <div class="round small" id="btn-interact">E</div>
-  <div class="round" id="btn-fire">🔥</div>
-</div>
-<div id="buildmenu"><div class="title">🏗️ ساخت</div><div id="build-items"></div></div>
-<div id="ghostbar">
-  <button class="btn no" id="ghost-cancel">✕ لغو</button>
-  <button class="btn ok" id="ghost-ok">✓ ساخت</button>
-</div>
-<div id="missilepanel"><div class="inner"><h3 id="panel-title">🚀 کارخانه</h3><div id="missile-list"></div></div></div>
-<div id="cmdoverlay"><div class="hint">🎯 هدف را انتخاب کنید</div></div>
-<div id="satoverlay"><div class="hint">📡 نمای ماهواره</div><div class="crosshair"></div></div>
-<div id="missilecam"><div class="label" id="missilecam-label">🔴 LIVE</div><div class="frame"></div></div>
-<div id="damagefx"></div>
-<div id="kbhint" style="display:none">WASD • B ساخت • M فرماندهی • V ماهواره • E تعامل</div>
 
-<div id="splash">
-  <div class="lobby-screen active" id="screen-country">
-    <h1 class="lobby-title">🎮 نبرد پایگاه‌ها 3D</h1>
-    <p class="lobby-sub">کشور خود را انتخاب کنید</p>
-    <div class="countries-row" id="countries"></div>
-    <button class="lobby-btn primary" id="btn-country-next" disabled>ادامه ←</button>
-  </div>
-  <div class="lobby-screen" id="screen-mode">
-    <h1 class="lobby-title">حالت بازی</h1>
-    <p class="lobby-sub" id="mode-country-label">کشور: —</p>
-    <div class="countries-row" style="flex-direction:column;gap:12px">
-      <div class="country" id="mode-online" style="width:100%;max-width:320px;padding:16px;display:flex;align-items:center;gap:14px;text-align:right">
-        <div class="mode-icon">👥</div>
-        <div style="flex:1"><div class="mode-label">دو نفره (آنلاین)</div><div class="mode-desc">اتصال به سرور</div></div>
-      </div>
-    </div>
-    <button class="lobby-btn secondary" id="btn-mode-back">← برگشت</button>
-  </div>
-  <div class="lobby-screen" id="screen-server">
-    <h1 class="lobby-title">👥 دو نفره</h1>
-    <p class="lobby-sub">آدرس سرور را وارد کنید</p>
-    <input type="text" class="input-text" id="server-url" value="ws://localhost:8765/ws" placeholder="ws://IP:8765/ws">
-    <button class="lobby-btn primary" id="btn-connect">🔌 اتصال</button>
-    <button class="lobby-btn secondary" id="btn-server-back">← برگشت</button>
-    <div id="net-status" class="net-status" style="display:none"></div>
-    <div id="net-waiting">
-      <div class="spinner"></div>
-      <div class="wait-text">در انتظار بازیکن دوم...</div>
-      <button class="lobby-btn secondary" id="btn-cancel-wait" style="min-width:180px;padding:10px 24px;font-size:13px">✕ لغو</button>
-    </div>
-  </div>
+<h1>🎧 اتاق صوتی زنده</h1>
+
+<div class="room-box">
+  <input id="roomInput" type="text" placeholder="نام اتاق (مثلاً: ali-room)" value="room-" />
+  <button id="joinBtn">ورود به اتاق</button>
 </div>
 
-<div id="countdown"><div class="count-num" id="count-num">3</div></div>
+<div class="status" id="status">نام اتاق را وارد کرده و وارد شوید</div>
 
-<div id="mainmenu">
-  <button id="mm-resume">▶ ادامه بازی</button>
-  <button id="mm-settings">⚙️ تنظیمات</button>
-  <button id="mm-surrender">🏳️ تسلیم</button>
-</div>
+<button class="mic" id="micBtn" disabled aria-label="میکروفون">
+  <svg viewBox="0 0 24 24">
+    <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/>
+    <path d="M17 11a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
+  </svg>
+</button>
 
-<div id="settingspanel">
-  <div class="inner">
-    <h3>⚙️ تنظیمات</h3>
-    <div class="srow"><label>🕹️ جوی‌استیک</label><input type="range" id="sl-joy" min="60" max="320" value="118" step="2"><span class="sval" id="sv-joy">118px</span></div>
-    <div class="srow"><label>🔥 شلیک</label><input type="range" id="sl-fire" min="40" max="180" value="70" step="2"><span class="sval" id="sv-fire">70px</span></div>
-    <div class="srow"><label>🔨 ساخت</label><input type="range" id="sl-small" min="30" max="140" value="54" step="2"><span class="sval" id="sv-small">54px</span></div>
-    <div class="srow"><label>📱 آیکون‌ها</label><input type="range" id="sl-icon" min="30" max="120" value="44" step="2"><span class="sval" id="sv-icon">44px</span></div>
-    <div class="srow"><label>🗺️ مینی‌مپ</label><input type="range" id="sl-mini" min="80" max="350" value="190" step="2"><span class="sval" id="sv-mini">190px</span></div>
-    <div class="srow"><label>💰 فونت HUD</label><input type="range" id="sl-font" min="9" max="24" value="13" step="1"><span class="sval" id="sv-font">13px</span></div>
-    <div class="srow"><label>📢 اندازه پیام</label><input type="range" id="sl-toast" min="10" max="22" value="13" step="1"><span class="sval" id="sv-toast">13px</span></div>
-    <div class="btnrow">
-      <button id="st-reset" class="btn2">↺ بازنشانی</button>
-      <button id="st-close" class="btn2 primary">✓ بستن</button>
-    </div>
-  </div>
-</div>
+<div class="level-meter"><div class="level-bar" id="levelBar"></div></div>
 
-<div id="toast"></div>
+<div class="peers">👥 افراد حاضر در اتاق: <b id="peerCount">0</b></div>
 
-<script type="importmap">
-{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
-</script>
-<script type="module">import * as THREE from 'three';
+<p style="font-size:0.75rem;color:#64748b;text-align:center;max-width:340px">
+  وقتی وارد اتاق می‌شوید، هر کسی که صحبت کند از بلندگوی شما پخش می‌شود.
+  صدای خودتان به خودتان برنمی‌گردد.
+</p>
 
-const IS_MOBILE = matchMedia('(pointer:coarse)').matches;
-const Q = {
-  pixelRatio: IS_MOBILE ? 1 : Math.min(devicePixelRatio, 2),
-  shadowMap:  IS_MOBILE ? 1024 : 4096,
-  antialias:  !IS_MOBILE,
-  trees:      IS_MOBILE ? 100 : 300,
-  bushes:     IS_MOBILE ? 60  : 150,
-  rocks:      IS_MOBILE ? 30  : 100,
-  clouds:     IS_MOBILE ? 10  : 25,
-  groundSeg:  IS_MOBILE ? 60  : 120
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+// ============================================================
+// پیکربندی
+// ============================================================
+const CONFIG = {
+  MQTT_URL: 'wss://broker.emqx.io:8084/mqtt',
+  ICE_SERVERS: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:global.stun.twilio.com:3478' },
+  ],
 };
-console.log('[GAME] Quality:', IS_MOBILE ? 'MOBILE' : 'DESKTOP');
 
-window.addEventListener('error', e => console.error('[GAME-UNCAUGHT]', e.message, e.filename+':'+e.lineno));
-window.addEventListener('unhandledrejection', e => console.error('[GAME-PROMISE]', e.reason));
+// ============================================================
+// وضعیت
+// ============================================================
+const state = {
+  myId: 'u_' + Math.random().toString(36).slice(2, 10),
+  room: null,
+  mqtt: null,
+  mqttConnected: false,
+  peers: {},         // { peerId: { pc, senderTracks, needsOffer } }
+  localStream: null,
+  micActive: false,
+  audioCtx: null,
+  analyser: null,
+  levelRafId: null,
+  remoteAudioEls: {}, // { peerId: <audio> }
+};
 
-function safeOn(id, event, handler, ctx){
-  const el = document.getElementById(id);
-  if(!el){ console.warn('[WARN] Missing:', id); return; }
-  el.addEventListener(event, (e)=>{
-    try { handler(e); } catch(err){ console.error('[ERROR-'+ctx+']', err); }
+// ============================================================
+// DOM
+// ============================================================
+const statusEl   = document.getElementById('status');
+const micBtn     = document.getElementById('micBtn');
+const joinBtn    = document.getElementById('joinBtn');
+const roomInput  = document.getElementById('roomInput');
+const levelBar   = document.getElementById('levelBar');
+const peerCountEl= document.getElementById('peerCount');
+
+function setStatus(msg, cls = '') {
+  statusEl.textContent = msg;
+  statusEl.className = 'status ' + cls;
+}
+
+// ============================================================
+// ابزار
+// ============================================================
+function topic(room, type) { return `rtc-room/${room}/${type}`; }
+function topicPeer(room, toId, type) { return `rtc-room/${room}/peer/${toId}/${type}`; }
+
+function makeAudioEl(peerId) {
+  let el = state.remoteAudioEls[peerId];
+  if (!el) {
+    el = document.createElement('audio');
+    el.autoplay = true;
+    el.playsInline = true;
+    el.id = 'audio_' + peerId;
+    // نیازی به اضافه شدن به DOM نیست ولی برای دیباگ می‌توان اضافه کرد
+    document.body.appendChild(el);
+    state.remoteAudioEls[peerId] = el;
+  }
+  return el;
+}
+
+function removeAudioEl(peerId) {
+  const el = state.remoteAudioEls[peerId];
+  if (el) { el.pause(); el.srcObject = null; el.remove(); delete state.remoteAudioEls[peerId]; }
+}
+
+function updatePeerCount() {
+  peerCountEl.textContent = Object.keys(state.peers).length;
+}
+
+// ============================================================
+// اتصال MQTT
+// ============================================================
+function connectMQTT() {
+  return new Promise((resolve) => {
+    const client = mqtt.connect(CONFIG.MQTT_URL, {
+      clientId: 'rtc_' + Math.random().toString(16).slice(2, 10),
+      clean: true,
+      connectTimeout: 10000,
+      reconnectPeriod: 3000,
+    });
+
+    client.on('connect', () => {
+      state.mqtt = client;
+      state.mqttConnected = true;
+      resolve(true);
+    });
+    client.on('error', (e) => { console.error('MQTT error', e); resolve(false); });
+    client.on('close', () => { state.mqttConnected = false; });
   });
 }
 
-const DEFAULTS = { joy: IS_MOBILE ? 85 : 118, fire: IS_MOBILE ? 54 : 70, small: IS_MOBILE ? 42 : 54, icon: IS_MOBILE ? 38 : 44, mini: IS_MOBILE ? 110 : 190, font: IS_MOBILE ? 11 : 13, toastFont: IS_MOBILE ? 11 : 13 };
-function loadSettings(){
-  try { const raw = localStorage.getItem('basewars_settings'); return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : { ...DEFAULTS }; }
-  catch(err){ return { ...DEFAULTS }; }
-}
-function saveSettings(s){ try { localStorage.setItem('basewars_settings', JSON.stringify(s)); } catch(err){} }
-let currentSettings = loadSettings();
+// ============================================================
+// ورود به اتاق (سیگنالینگ)
+// ============================================================
+async function joinRoom(roomName) {
+  state.room = roomName;
 
-function applySettings(s){
-  try {
-    const joyEl = document.getElementById('joystick');
-    const fireEl = document.getElementById('btn-fire');
-    const smallEls = document.querySelectorAll('.round.small');
-    const iconEls = document.querySelectorAll('.iconbtn');
-    const miniWrap = document.getElementById('minimap-wrap');
-    const resEl = document.getElementById('resources');
-    if(joyEl){ joyEl.style.setProperty('width', s.joy + 'px', 'important'); joyEl.style.setProperty('height', s.joy + 'px', 'important'); }
-    const stickEl = document.getElementById('stick');
-    if(stickEl){ const ss = Math.round(s.joy*0.46); stickEl.style.setProperty('width', ss+'px','important'); stickEl.style.setProperty('height', ss+'px','important'); }
-    if(fireEl){ fireEl.style.setProperty('width', s.fire+'px','important'); fireEl.style.setProperty('height', s.fire+'px','important'); fireEl.style.setProperty('font-size', Math.round(s.fire*0.34)+'px','important'); }
-    smallEls.forEach(el=>{ el.style.setProperty('width', s.small+'px','important'); el.style.setProperty('height', s.small+'px','important'); el.style.setProperty('font-size', Math.round(s.small*0.35)+'px','important'); });
-    iconEls.forEach(el=>{ el.style.setProperty('width', s.icon+'px','important'); el.style.setProperty('height', s.icon+'px','important'); el.style.setProperty('font-size', Math.round(s.icon*0.45)+'px','important'); });
-    if(miniWrap){ miniWrap.style.setProperty('width', s.mini+'px','important'); miniWrap.style.setProperty('height', s.mini+'px','important'); }
-    if(resEl){ resEl.style.setProperty('font-size', s.font+'px','important'); }
-    const toastEl2 = document.getElementById('toast');
-    if(toastEl2){ toastEl2.style.setProperty('font-size', s.toastFont+'px','important'); }
-  } catch(err){}
-}
-applySettings(currentSettings);
+  // 1. اعلام ورود
+  state.mqtt.subscribe(topic(roomName, 'announce'));
+  state.mqtt.subscribe(topic(roomName, 'bye'));
+  state.mqtt.subscribe(topicPeer(roomName, state.myId, 'signal'));
+  state.mqtt.subscribe(topicPeer(roomName, state.myId, 'offer'));
+  state.mqtt.subscribe(topicPeer(roomName, state.myId, 'answer'));
+  state.mqtt.subscribe(topicPeer(roomName, state.myId, 'ice'));
 
-const COUNTRIES = {
-  iran: {
-    name:'ایران', flag:'🇮🇷', desc:'ساخت ۲۰٪ کمتر', bonus:{ buildCost:-0.2 },
-    missiles:[
-      {id:'fateh', name:'فاتح-۱۱۰', range:300, accuracy:0.75, power:1.0, speed:1.0, cost:300, color:0x3a5a3a, len:1.2, rad:0.18, tip:'cone', fins:4},
-      {id:'zolf', name:'ذوالفقار', range:700, accuracy:0.65, power:1.5, speed:1.3, cost:500, color:0x4a4a3a, len:1.6, rad:0.16, tip:'cone', fins:4},
-      {id:'sejjil', name:'سجیل', range:2500, accuracy:0.70, power:2.2, speed:1.6, cost:900, color:0x5a5a4a, len:2.0, rad:0.22, tip:'cone', fins:4, twoStage:true},
-      {id:'khor', name:'خرمشهر', range:2000, accuracy:0.60, power:3.0, speed:1.4, cost:1200, color:0x3a3a4a, len:2.4, rad:0.25, tip:'cone', fins:4, threeStage:true},
-      {id:'haj', name:'حاج قاسم', range:1400, accuracy:0.80, power:1.8, speed:1.2, cost:800, color:0x4a3a3a, len:1.8, rad:0.17, tip:'dark', fins:4}
-    ],
-    sam:{ name:'باور-۳۷۳', baseChance:0.65, range:300 },
-    fighters:[
-      {id:'f14', name:'F-14', speed:70, hp:100, bombDmg:14, color:0x8899aa},
-      {id:'f4', name:'F-4 Phantom', speed:65, hp:90, bombDmg:12, color:0x7a8a7a},
-      {id:'mig29', name:'MiG-29', speed:75, hp:95, bombDmg:13, color:0x6a7a8a},
-      {id:'su24', name:'Su-24', speed:60, hp:110, bombDmg:18, color:0x5a6a5a},
-      {id:'kowsar', name:'کوثر', speed:72, hp:85, bombDmg:13, color:0x9aaa9a},
-      {id:'azarakhsh', name:'آذرخش', speed:68, hp:88, bombDmg:14, color:0x8a7a6a}
-    ]
-  },
-  usa: {
-    name:'آمریکا', flag:'🇺🇸', desc:'تولید پول +۲۰٪', bonus:{ income:+0.2 },
-    missiles:[
-      {id:'atacms', name:'ATACMS', range:300, accuracy:0.90, power:1.0, speed:1.2, cost:400, color:0x4a4a3a, len:1.2, rad:0.16, tip:'flat', fins:4},
-      {id:'prsm', name:'PrSM', range:500, accuracy:0.92, power:1.4, speed:1.3, cost:600, color:0x3a3a3a, len:1.5, rad:0.15, tip:'dark', fins:3},
-      {id:'toma', name:'Tomahawk', range:1600, accuracy:0.95, power:1.8, speed:1.1, cost:1000, color:0x5a5a5a, len:1.8, rad:0.18, tip:'flat', fins:2, wings:true},
-      {id:'minu', name:'Minuteman III', range:10000, accuracy:0.98, power:3.5, speed:1.8, cost:2000, color:0xdddddd, len:2.6, rad:0.22, tip:'cone', fins:4, threeStage:true}
-    ],
-    sam:{ name:'Patriot', baseChance:0.80, range:400 },
-    fighters:[
-      {id:'f35', name:'F-35', speed:80, hp:120, bombDmg:16, color:0x8a9aaa},
-      {id:'f22', name:'F-22', speed:85, hp:130, bombDmg:15, color:0x7a8a9a},
-      {id:'f16', name:'F-16', speed:78, hp:100, bombDmg:14, color:0x8899aa},
-      {id:'f15', name:'F-15', speed:75, hp:115, bombDmg:16, color:0x7788aa},
-      {id:'a10', name:'A-10', speed:60, hp:140, bombDmg:20, color:0x6a7a6a},
-      {id:'fa18', name:'F/A-18', speed:73, hp:110, bombDmg:15, color:0x7a8a99}
-    ]
-  }
-};
+  state.mqtt.on('message', onMQTTMessage);
 
-const BUILDINGS = {
-  bank:      { name:'بانک',           ico:'🏦', cost:200, energy:5,  income:15, hp:600, size:[5,4,5] },
-  power:     { name:'نیروگاه برق',    ico:'⚡', cost:150, energy:-20, income:0,  hp:500, size:[6,6,6] },
-  nuclear:   { name:'نیروگاه اتمی',   ico:'☢️', cost:800, energy:-60, income:0,  hp:1000, size:[8,12,8], critical:true, explodeOnDeath:30 },
-  trade:     { name:'مرکز تجارت',     ico:'🏢', cost:500, energy:10, income:0,  hp:700, size:[6,10,6] },
-  missileF:  { name:'کارخانه موشک',   ico:'🏭', cost:600, energy:20, income:0,  hp:800, size:[8,6,8] },
-  airport:   { name:'فرودگاه',        ico:'✈️', cost:700, energy:25, income:0,  hp:900, size:[16,3,12] },
-  sam:       { name:'پدافند هوایی',   ico:'🛡️', cost:400, energy:20, income:0,  hp:400, size:[3,4,3] },
-  barracks:  { name:'پادگان',         ico:'🏠', cost:300, energy:10, income:0,  hp:700, size:[6,5,6] },
-  satellite: { name:'پایگاه ماهواره', ico:'📡', cost:900, energy:30, income:0,  hp:700, size:[6,8,6] },
-  command:   { name:'فرماندهی',       ico:'🏛️', cost:0, energy:0, income:0,  hp:1600, size:[10,12,10], critical:true }
-};
+  // 2. خودم را اعلام می‌کنم
+  state.mqtt.publish(topic(roomName, 'announce'), JSON.stringify({
+    type: 'join', peerId: state.myId, ts: Date.now()
+  }));
 
-const WORLD = { MAP_SIZE: 900, playerBase: new THREE.Vector3(0,0,400), enemyBase: new THREE.Vector3(0,0,-400) };
+  // 3. از دیگران می‌خواهم خودشان را معرفی کنند
+  setTimeout(() => {
+    state.mqtt.publish(topic(roomName, 'announce'), JSON.stringify({
+      type: 'discover', peerId: state.myId
+    }));
+  }, 400);
 
-function getGroundHeight(worldX, worldZ){
-  const lx = worldX, ly = -worldZ;
-  const d = Math.sqrt(lx*lx + ly*ly) / (WORLD.MAP_SIZE/2);
-  const h = Math.sin(lx*0.012)*Math.cos(ly*0.012)*3.5 + Math.sin(lx*0.04)*Math.cos(ly*0.025)*0.8;
-  return h * (1 - d*0.3);
+  setStatus('✅ وارد اتاق شدید — در انتظار سایرین...', 'connected');
+  micBtn.disabled = false;
 }
 
-let audioCtx = null, audioReady = false;
-function initAudio(){
-  if(audioReady) return;
-  try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); audioReady = true; } catch(err){}
-}
-document.addEventListener('click', initAudio, { once:true });
-document.addEventListener('touchstart', initAudio, { once:true });
-function playTone(freq, duration, type='sine', volume=0.15, slideTo=null){
-  if(!audioReady || !audioCtx) return;
-  try {
-    const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-    osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    if(slideTo !== null) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
-    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(); osc.stop(audioCtx.currentTime + duration);
-  } catch(err){}
-}
-function playNoise(duration, volume=0.2, filterFreq=1000){
-  if(!audioReady || !audioCtx) return;
-  try {
-    const bufferSize = audioCtx.sampleRate * duration;
-    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for(let i=0;i<bufferSize;i++) data[i] = Math.random()*2 - 1;
-    const source = audioCtx.createBufferSource(); source.buffer = buffer;
-    const filter = audioCtx.createBiquadFilter(); filter.type='lowpass'; filter.frequency.value = filterFreq;
-    const gain = audioCtx.createGain();
-    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-    source.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-    source.start();
-  } catch(err){}
-}
-const SFX = {
-  launch: ()=>{ playNoise(2.5, 0.25, 800); playTone(180, 2.0, 'sawtooth', 0.1, 60); },
-  explosion: ()=>{ playNoise(1.2, 0.5, 400); playTone(80, 1.0, 'sine', 0.3, 30); },
-  build: ()=>{ playTone(600, 0.15, 'sine', 0.15, 800); playTone(800, 0.2, 'sine', 0.12); },
-  click: ()=> playTone(1000, 0.05, 'square', 0.08),
-  intercept: ()=> playTone(1200, 0.15, 'square', 0.15, 600),
-  alarm: ()=>{ playTone(800, 0.2, 'square', 0.2); setTimeout(()=>playTone(600, 0.2, 'square', 0.2), 250); }
-};
+// ============================================================
+// پردازش پیام‌های MQTT
+// ============================================================
+async function onMQTTMessage(topicStr, payload) {
+  let msg;
+  try { msg = JSON.parse(payload.toString()); } catch { return; }
 
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 4000);
-const missileCam = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 3000);
-const satCam = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 1, 4000);
+  const roomPrefix = `rtc-room/${state.room}/`;
 
-const renderer = new THREE.WebGLRenderer({ antialias: Q.antialias, powerPreference:'high-performance' });
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Q.pixelRatio);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-document.getElementById('game').appendChild(renderer.domElement);
+  // پیام‌های عمومی اتاق
+  if (topicStr === topic(state.room, 'announce')) {
+    if (msg.peerId === state.myId) return;
 
-addEventListener('resize', ()=>{
-  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
-  missileCam.aspect = innerWidth/innerHeight; missileCam.updateProjectionMatrix();
-  satCam.aspect = innerWidth/innerHeight; satCam.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-
-scene.add(new THREE.HemisphereLight(0xa8d4ff, 0x3a5a2a, 1.0));
-const sun = new THREE.DirectionalLight(0xfff2cc, 1.6);
-sun.position.set(250, 320, 150); sun.castShadow = true;
-sun.shadow.mapSize.set(Q.shadowMap, Q.shadowMap);
-sun.shadow.camera.left = -400; sun.shadow.camera.right = 400;
-sun.shadow.camera.top = 400; sun.shadow.camera.bottom = -400;
-sun.shadow.camera.near = 1; sun.shadow.camera.far = 1000;
-sun.shadow.bias = -0.0005;
-scene.add(sun);
-scene.add(new THREE.AmbientLight(0x667799, 0.3));
-
-const skyGeo = new THREE.SphereGeometry(1800, 32, 16);
-const skyMat = new THREE.ShaderMaterial({
-  side: THREE.BackSide,
-  uniforms:{ topColor:{value:new THREE.Color(0x2a5aa8)}, bottomColor:{value:new THREE.Color(0xc4e0f5)}, offset:{value:200}, exponent:{value:0.7} },
-  vertexShader:`varying vec3 vWorldPosition; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vWorldPosition = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
-  fragmentShader:`uniform vec3 topColor; uniform vec3 bottomColor; uniform float offset; uniform float exponent; varying vec3 vWorldPosition; void main(){ float h = normalize(vWorldPosition + vec3(0.0, offset, 0.0)).y; gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h,0.0), exponent), 0.0)), 1.0); }`
-});
-scene.add(new THREE.Mesh(skyGeo, skyMat));
-
-const sunSprite = new THREE.Mesh(new THREE.SphereGeometry(30,16,16), new THREE.MeshBasicMaterial({ color:0xfffbe0 }));
-sunSprite.position.set(800, 600, 400);
-scene.add(sunSprite);
-
-const cloudGroup = new THREE.Group();
-const cloudMat = new THREE.MeshLambertMaterial({ color:0xffffff, transparent:true, opacity:0.7 });
-for(let i=0;i<Q.clouds;i++){
-  const c = new THREE.Group();
-  for(let j=0;j<3+Math.floor(Math.random()*3);j++){
-    const s = 12+Math.random()*18;
-    const p = new THREE.Mesh(new THREE.SphereGeometry(s, 6, 4), cloudMat);
-    p.position.set((Math.random()-0.5)*35, (Math.random()-0.5)*8, (Math.random()-0.5)*25);
-    p.scale.y = 0.55;
-    c.add(p);
-  }
-  c.position.set((Math.random()-0.5)*1600, 240+Math.random()*120, (Math.random()-0.5)*1600);
-  cloudGroup.add(c);
-}
-scene.add(cloudGroup);
-
-const groundGeo = new THREE.PlaneGeometry(WORLD.MAP_SIZE, WORLD.MAP_SIZE, Q.groundSeg, Q.groundSeg);
-const gpos = groundGeo.attributes.position;
-for(let i=0;i<gpos.count;i++){
-  const x = gpos.getX(i), y = gpos.getY(i);
-  const d = Math.sqrt(x*x+y*y)/(WORLD.MAP_SIZE/2);
-  const h = Math.sin(x*0.012)*Math.cos(y*0.012)*3.5 + Math.sin(x*0.04)*Math.cos(y*0.025)*0.8;
-  gpos.setZ(i, h * (1 - d*0.3));
-}
-groundGeo.computeVertexNormals();
-
-function makeGrassTexture(){
-  const c = document.createElement('canvas'); c.width = c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#4a8a3a'; ctx.fillRect(0,0,512,512);
-  for(let i=0;i<8000;i++){
-    const x = Math.random()*512, y = Math.random()*512;
-    const g = 100+Math.random()*90;
-    ctx.fillStyle = `rgb(${40+Math.random()*40|0},${g|0},${30+Math.random()*40|0})`;
-    ctx.fillRect(x, y, 1+Math.random()*2.5, 1+Math.random()*2.5);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(45, 45);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-const ground = new THREE.Mesh(groundGeo, new THREE.MeshLambertMaterial({ color:0xffffff, map:makeGrassTexture() }));
-ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
-scene.add(ground);
-
-const pond = new THREE.Mesh(new THREE.CircleGeometry(20, 32), new THREE.MeshPhongMaterial({ color:0x2a6a9a, shininess:100, transparent:true, opacity:0.85 }));
-pond.rotation.x = -Math.PI/2; pond.position.set(-140, getGroundHeight(-140, 120)+0.3, 120);
-scene.add(pond);
-
-const treeGroup = new THREE.Group();
-function makeTree(x, z, scale=1){
-  const g = new THREE.Group();
-  const gy = getGroundHeight(x, z);
-  const trunkH = 3.5*scale;
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35*scale, 0.5*scale, trunkH, 8), new THREE.MeshLambertMaterial({ color:0x5a3a1a }));
-  trunk.position.y = trunkH/2; trunk.castShadow = true; g.add(trunk);
-  const layers = 3+Math.floor(Math.random()*2);
-  const leafColor = [0x2a5a2a, 0x2f6a2f, 0x355a25, 0x1f4f1f][Math.floor(Math.random()*4)];
-  for(let i=0;i<layers;i++){
-    const r = (3 - i*0.6)*scale;
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, 2.8*scale, 8), new THREE.MeshLambertMaterial({ color:leafColor }));
-    cone.position.y = trunkH + i*1.8*scale; cone.castShadow = true; g.add(cone);
-  }
-  g.position.set(x, gy, z);
-  g.rotation.y = Math.random()*Math.PI*2;
-  return g;
-}
-function makeBush(x, z, scale=1){
-  const g = new THREE.Group();
-  const gy = getGroundHeight(x, z);
-  for(let i=0;i<3;i++){
-    const s = (0.7+Math.random()*0.5)*scale;
-    const b = new THREE.Mesh(new THREE.SphereGeometry(s, 6, 4), new THREE.MeshLambertMaterial({ color:0x2a5a2a }));
-    b.position.set((Math.random()-0.5)*scale, s*0.8, (Math.random()-0.5)*scale);
-    b.castShadow = true; g.add(b);
-  }
-  g.position.set(x, gy, z);
-  return g;
-}
-for(let i=0;i<Q.trees;i++){
-  const x = (Math.random()-0.5)*WORLD.MAP_SIZE*0.92;
-  const z = (Math.random()-0.5)*WORLD.MAP_SIZE*0.92;
-  if(Math.abs(z)<60 && Math.abs(x)<400) continue;
-  if(Math.abs(x)<25 && Math.abs(z)<25) continue;
-  treeGroup.add(makeTree(x, z, 0.8+Math.random()*0.9));
-}
-for(let i=0;i<Q.bushes;i++){
-  const x = (Math.random()-0.5)*WORLD.MAP_SIZE*0.9;
-  const z = (Math.random()-0.5)*WORLD.MAP_SIZE*0.9;
-  if(Math.abs(z)<60 && Math.abs(x)<400) continue;
-  treeGroup.add(makeBush(x, z, 0.8+Math.random()*0.8));
-}
-scene.add(treeGroup);
-
-for(let i=0;i<Q.rocks;i++){
-  const x = (Math.random()-0.5)*WORLD.MAP_SIZE*0.9;
-  const z = (Math.random()-0.5)*WORLD.MAP_SIZE*0.9;
-  const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7+Math.random()*1.2, 0), new THREE.MeshLambertMaterial({ color:0x777777 }));
-  s.position.set(x, getGroundHeight(x, z)+0.4, z);
-  s.rotation.set(Math.random()*3, Math.random()*3, Math.random()*3);
-  s.castShadow = true; scene.add(s);
-}
-
-/* ==================== PLAYER ==================== */
-const player = {
-  pos: new THREE.Vector3(0, 0, 430),
-  yaw: Math.PI, pitch: -0.15, speed: 10, hp: 100,
-  camDist: 10, camHeight: 4.5,
-  inVehicle: null, country: null, countryKey: null,
-  money: 1500, energyUsed: 0, income: 0, energyCap: 60
-};
-player.pos.y = getGroundHeight(player.pos.x, player.pos.z);
-
-const playerMesh = new THREE.Group();
-const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.4, 8), new THREE.MeshLambertMaterial({ color:0x2a3a2a }));
-torso.position.y = 1.2; torso.castShadow = true; playerMesh.add(torso);
-const vest = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 0.65), new THREE.MeshLambertMaterial({ color:0x3a4a2a }));
-vest.position.y = 1.45; vest.castShadow = true; playerMesh.add(vest);
-const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.33, 12, 12), new THREE.MeshLambertMaterial({ color:0xffcc99 }));
-headMesh.position.y = 2.15; headMesh.castShadow = true; playerMesh.add(headMesh);
-const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 8, 0, Math.PI*2, 0, Math.PI/2), new THREE.MeshLambertMaterial({ color:0x3a4a3a }));
-helmet.position.y = 2.24; playerMesh.add(helmet);
-const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.0, 6), new THREE.MeshLambertMaterial({ color:0x2a3a2a }));
-armL.position.set(-0.58, 1.2, 0); armL.castShadow = true; playerMesh.add(armL);
-const armR = armL.clone(); armR.position.x = 0.58; playerMesh.add(armR);
-const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.1, 6), new THREE.MeshLambertMaterial({ color:0x1a2a1a }));
-legL.position.set(-0.24, 0.55, 0); legL.castShadow = true; playerMesh.add(legL);
-const legR = legL.clone(); legR.position.x = 0.24; playerMesh.add(legR);
-const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.8, 0.35), new THREE.MeshLambertMaterial({ color:0x2a2a2a }));
-backpack.position.set(0, 1.35, -0.45); backpack.castShadow = true; playerMesh.add(backpack);
-playerMesh.position.copy(player.pos);
-scene.add(playerMesh);
-
-const shadowDisk = new THREE.Mesh(new THREE.CircleGeometry(0.9, 16), new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:0.3 }));
-shadowDisk.rotation.x = -Math.PI/2;
-shadowDisk.position.set(player.pos.x, player.pos.y+0.06, player.pos.z);
-scene.add(shadowDisk);
-
-/* ==================== INPUT ==================== */
-let mode = 'play';
-let selectedBuild = null;
-let ghost = null;
-const keys = {};
-
-addEventListener('keydown', e=>{
-  keys[e.key.toLowerCase()] = true;
-  if(e.target.tagName !== 'INPUT') handleKeyPress(e.key.toLowerCase());
-});
-addEventListener('keyup', e=>{ keys[e.key.toLowerCase()] = false; });
-
-let mouseDX=0, mouseDY=0, mouseLocked=false, lastUnlockTime=0;
-document.addEventListener('pointerlockchange', ()=>{
-  if(document.pointerLockElement !== renderer.domElement){ lastUnlockTime = performance.now(); mouseLocked = false; }
-  else mouseLocked = true;
-});
-renderer.domElement.addEventListener('click', ()=>{
-  if(IS_MOBILE) return;
-  if(mode !== 'play' && mode !== 'build') return;
-  if(performance.now() - lastUnlockTime < 1200) return;
-  try { const p = renderer.domElement.requestPointerLock(); if(p && p.catch) p.catch(()=>{}); } catch(err){}
-});
-document.addEventListener('mousemove', e=>{
-  if(mouseLocked){ mouseDX += e.movementX; mouseDY += e.movementY; }
-});
-
-let joyActive=false, joyVX=0, joyVY=0;
-let lookTouchId=null, lookLastX=0, lookLastY=0;
-const joystickEl = document.getElementById('joystick');
-const stickEl = document.getElementById('stick');
-if(joystickEl){
-  joystickEl.addEventListener('touchstart', e=>{
-    e.preventDefault(); joyActive = true;
-    const t = e.changedTouches[0]; const r = joystickEl.getBoundingClientRect();
-    const limit = r.width/2 - (parseInt(currentSettings.joy) * 0.23);
-    updateJoy(t.clientX-r.left-r.width/2, t.clientY-r.top-r.height/2, limit);
-  }, { passive:false });
-  joystickEl.addEventListener('touchmove', e=>{
-    e.preventDefault(); if(!joyActive) return;
-    const t = e.changedTouches[0]; const r = joystickEl.getBoundingClientRect();
-    const limit = r.width/2 - (parseInt(currentSettings.joy) * 0.23);
-    updateJoy(t.clientX-r.left-r.width/2, t.clientY-r.top-r.height/2, limit);
-  }, { passive:false });
-  joystickEl.addEventListener('touchend', ()=>{
-    joyActive = false; joyVX = joyVY = 0;
-    stickEl.style.transform = 'translate(-50%,-50%)';
-  });
-}
-function updateJoy(dx, dy, max){
-  const m = Math.hypot(dx, dy);
-  if(m > max){ dx *= max/m; dy *= max/m; }
-  joyVX = dx/max; joyVY = dy/max;
-  stickEl.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-}
-
-renderer.domElement.addEventListener('touchstart', e=>{
-  if(lookTouchId !== null) return;
-  for(const t of e.changedTouches){
-    if(t.clientX > innerWidth/2){ lookTouchId = t.identifier; lookLastX = t.clientX; lookLastY = t.clientY; break; }
-  }
-}, { passive:false });
-renderer.domElement.addEventListener('touchmove', e=>{
-  for(const t of e.changedTouches){
-    if(t.identifier === lookTouchId){
-      const dx = t.clientX - lookLastX, dy = t.clientY - lookLastY;
-      lookLastX = t.clientX; lookLastY = t.clientY;
-      player.yaw -= dx*0.006;
-      player.pitch -= dy*0.005;
-      player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch));
-    }
-  }
-}, { passive:false });
-renderer.domElement.addEventListener('touchend', e=>{
-  for(const t of e.changedTouches){ if(t.identifier === lookTouchId) lookTouchId = null; }
-});
-
-function handleKeyPress(k){
-  try {
-    if(k === 'b') toggleBuildMenu();
-    else if(k === 'm') toggleCommander();
-    else if(k === 'v') toggleSatellite();
-    else if(k === 'e') interact();
-    else if(k === 'escape') closeAll();
-  } catch(err){}
-}
-/* ==================== BUILDINGS ==================== */
-const myBuildings = [];
-const enemyBuildings = [];
-
-function createBuildingMesh(type, team){
-  const def = BUILDINGS[type];
-  const g = new THREE.Group();
-  const [w,h,d] = def.size;
-  const tc = team === 'me' ? 0x2a4a8a : 0x8a2a2a;
-
-  if(type === 'command'){
-    const base = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshLambertMaterial({ color:0x555555 }));
-    base.position.y = h/2; base.castShadow = true; base.receiveShadow = true; g.add(base);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(w+0.1,0.6,d+0.1), new THREE.MeshLambertMaterial({ color:tc }));
-    stripe.position.y = h*0.7; g.add(stripe);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(w*0.85,2,d*0.85), new THREE.MeshLambertMaterial({ color:0x666666 }));
-    top.position.y = h+1; top.castShadow = true; g.add(top);
-    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,6,6), new THREE.MeshLambertMaterial({ color:0x333333 }));
-    antenna.position.y = h+5; g.add(antenna);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.35,8,8), new THREE.MeshBasicMaterial({ color:0xff2222 }));
-    ball.position.y = h+8; g.add(ball);
-    for(let i=0;i<5;i++){
-      const win = new THREE.Mesh(new THREE.BoxGeometry(1.2,0.8,0.1), new THREE.MeshBasicMaterial({ color:0xaaddff }));
-      win.position.set(-w*0.35 + i*w*0.175, h*0.4, d/2+0.05); g.add(win);
-    }
-  } else if(type === 'nuclear'){
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(w*0.7, w*0.8, h, 20), new THREE.MeshLambertMaterial({ color:0xaaaaaa }));
-    base.position.y = h/2; base.castShadow = true; g.add(base);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(w*0.65, 16, 10, 0, Math.PI*2, 0, Math.PI/2), new THREE.MeshLambertMaterial({ color:0xffcc00 }));
-    dome.position.y = h; g.add(dome);
-    for(let i=0;i<2;i++){
-      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, h*0.9, 12), new THREE.MeshLambertMaterial({ color:0xdddddd }));
-      tower.position.set((i===0?-1:1)*w*0.9, h*0.45, 0); g.add(tower);
-    }
-  } else if(type === 'airport'){
-    const runway = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, d*3), new THREE.MeshLambertMaterial({ color:0x222222 }));
-    runway.position.y = 0.15; runway.receiveShadow = true; g.add(runway);
-    for(let i=-4;i<=4;i++){
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.05, 3), new THREE.MeshBasicMaterial({ color:0xffffff }));
-      stripe.position.set(0, 0.32, i*6); g.add(stripe);
-    }
-    const towerBase = new THREE.Mesh(new THREE.BoxGeometry(4, h*4, 4), new THREE.MeshLambertMaterial({ color:0x888888 }));
-    towerBase.position.set(w*0.35, h*2, -d*0.4); g.add(towerBase);
-    const glassBox = new THREE.Mesh(new THREE.BoxGeometry(4.8, 2.4, 4.8), new THREE.MeshPhongMaterial({ color:0x88ccff, transparent:true, opacity:0.7 }));
-    glassBox.position.set(w*0.35, h*4.4, -d*0.4); g.add(glassBox);
-  } else if(type === 'sam'){
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(w*0.85, w*0.85, 1.4, 12), new THREE.MeshLambertMaterial({ color:0x3a4a2a }));
-    base.position.y = 0.7; g.add(base);
-    const radar = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.2, 0.3), new THREE.MeshLambertMaterial({ color:0x999999 }));
-    radar.position.y = 3; radar.rotation.x = -0.3; g.add(radar);
-    for(let i=0;i<2;i++){
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 3.6, 8), new THREE.MeshLambertMaterial({ color:0xeeeeee }));
-      tube.position.set(-0.6 + i*1.2, 2.5, 1); tube.rotation.z = Math.PI/4; g.add(tube);
-    }
-  } else if(type === 'missileF'){
-    const base = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color:0x555555 }));
-    base.position.y = h/2; base.castShadow = true; g.add(base);
-    const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, h*1.3, 10), new THREE.MeshLambertMaterial({ color:0x333333 }));
-    chimney.position.set(w*0.3, h*0.7, d*0.2); g.add(chimney);
-    for(let i=0;i<4;i++){
-      const win = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 0.1), new THREE.MeshBasicMaterial({ color:0xffaa44 }));
-      win.position.set(-w*0.3 + i*w*0.3, h*0.5, d/2+0.05); g.add(win);
-    }
-  } else if(type === 'power'){
-    const base = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color:0x444a55 }));
-    base.position.y = h/2; base.castShadow = true; g.add(base);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(w+0.1, 0.5, d+0.1), new THREE.MeshLambertMaterial({ color:0xffdd00 }));
-    stripe.position.y = h*0.6; g.add(stripe);
-    const turbine = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 1.4, 14), new THREE.MeshLambertMaterial({ color:0xdddddd }));
-    turbine.position.y = h+0.7; turbine.rotation.x = Math.PI/2; g.add(turbine);
-  } else if(type === 'bank'){
-    const base = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color:0xddcc88 }));
-    base.position.y = h/2; base.castShadow = true; g.add(base);
-    for(let i=0;i<4;i++){
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, h, 10), new THREE.MeshLambertMaterial({ color:0xffffff }));
-      col.position.set(-w*0.4 + i*w*0.27, h/2, d*0.55); g.add(col);
-    }
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(w*0.8, 1.2, 0.15), new THREE.MeshBasicMaterial({ color:0xffdd00 }));
-    sign.position.set(0, h+1.2, d*0.55); g.add(sign);
-  } else if(type === 'trade'){
-    const base = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color:0x5566aa }));
-    base.position.y = h/2; base.castShadow = true; g.add(base);
-    for(let i=0;i<5;i++){
-      const win = new THREE.Mesh(new THREE.BoxGeometry(w*0.75, 0.8, 0.15), new THREE.MeshBasicMaterial({ color:0xaaddff }));
-      win.position.set(0, 1.5 + i*2, d/2+0.05); g.add(win);
-    }
-  } else if(type === 'barracks'){
-    const base = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color:0x6a5a3a }));
-    base.position.y = h/2; base.castShadow = true; g.add(base);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(w*0.85, 2.4, 4), new THREE.MeshLambertMaterial({ color:0x3a2a1a }));
-    roof.rotation.y = Math.PI/4; roof.position.y = h+1.2; g.add(roof);
-  } else if(type === 'satellite'){
-    const base = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color:0x555566 }));
-    base.position.y = h/2; base.castShadow = true; g.add(base);
-    const dish = new THREE.Mesh(new THREE.SphereGeometry(4.4, 16, 8, 0, Math.PI*2, 0, Math.PI/2.5), new THREE.MeshPhongMaterial({ color:0xdddddd, side:THREE.DoubleSide, shininess:80 }));
-    dish.rotation.x = -0.5; dish.position.y = h*1.5; g.add(dish);
-  }
-
-  const ringR = Math.max(w, d) * 0.7;
-  const hpRing = new THREE.Mesh(new THREE.RingGeometry(ringR, ringR+0.4, 32), new THREE.MeshBasicMaterial({ color:0x44ff44, side:THREE.DoubleSide, transparent:true, opacity:0.5 }));
-  hpRing.rotation.x = -Math.PI/2; hpRing.position.y = 0.08;
-  hpRing.userData.isHpRing = true;
-  g.add(hpRing);
-  g.userData.type = type;
-  return g;
-}
-
-function addBuilding(type, team, x, z, serverId){
-  const m = createBuildingMesh(type, team);
-  const gy = getGroundHeight(x, z);
-  m.position.set(x, gy, z);
-  scene.add(m);
-  const obj = { type, mesh:m, hp:BUILDINGS[type].hp, maxHp:BUILDINGS[type].hp, x, z, y:gy, team,
-                colW:BUILDINGS[type].size[0], colD:BUILDINGS[type].size[2], serverId };
-  (team === 'me' ? myBuildings : enemyBuildings).push(obj);
-  if(team === 'me') recalcEconomy();
-  return obj;
-}
-
-/* ==================== COLLISION ==================== */
-function isCollidingWithBuildings(x, z, radius){
-  for(const b of myBuildings){
-    const halfW = b.colW/2 + radius;
-    const halfD = b.colD/2 + radius;
-    if(Math.abs(x - b.x) < halfW && Math.abs(z - b.z) < halfD) return true;
-  }
-  return false;
-}
-function resolveCollision(oldX, oldZ, newX, newZ, radius){
-  let fx = newX, fz = newZ;
-  if(isCollidingWithBuildings(newX, oldZ, radius)) fx = oldX;
-  if(isCollidingWithBuildings(fx, newZ, radius)) fz = oldZ;
-  return { x:fx, z:fz };
-}
-
-/* ==================== ECONOMY ==================== */
-function recalcEconomy(){
-  let income = 0, energy = 0;
-  for(const b of myBuildings){
-    const d = BUILDINGS[b.type];
-    if(d.income) income += d.income;
-    if(d.energy) energy += d.energy;
-  }
-  player.income = income * (1 + (player.country?.bonus?.income || 0));
-  player.energyUsed = energy;
-}
-
-/* ==================== MOVEMENT ==================== */
-function updatePlayer(dt){
-  if(mode === 'commander' || mode === 'satellite' || mode === 'menu' || mode === 'settings') return;
-  if(player.inVehicle && player.inVehicle.isTruck) return;
-  if(fighter) return;
-  let mx=0, mz=0;
-  if(keys['w'] || keys['arrowup'])    mz -= 1;
-  if(keys['s'] || keys['arrowdown'])  mz += 1;
-  if(keys['a'] || keys['arrowleft'])  mx -= 1;
-  if(keys['d'] || keys['arrowright']) mx += 1;
-  if(joyActive){ mx += joyVX; mz += joyVY; }
-  const mag = Math.hypot(mx, mz);
-  if(mag > 1){ mx /= mag; mz /= mag; }
-  const forward = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
-  const right = new THREE.Vector3(-Math.cos(player.yaw), 0, Math.sin(player.yaw));
-  const move = new THREE.Vector3().addScaledVector(forward, -mz).addScaledVector(right, mx);
-  const spd = player.speed;
-  const oldX = player.pos.x, oldZ = player.pos.z;
-  let nx = player.pos.x + move.x * spd * dt;
-  let nz = player.pos.z + move.z * spd * dt;
-  const lim = WORLD.MAP_SIZE/2 - 5;
-  nx = Math.max(-lim, Math.min(lim, nx));
-  nz = Math.max(-lim, Math.min(lim, nz));
-  const resolved = resolveCollision(oldX, oldZ, nx, nz, 1.2);
-  player.pos.x = resolved.x;
-  player.pos.z = resolved.z;
-  if(NET && NET.mySide){
-    if(NET.mySide > 0 && player.pos.z < 5) player.pos.z = 5;
-    if(NET.mySide < 0 && player.pos.z > -5) player.pos.z = -5;
-  }
-  player.pos.y = getGroundHeight(player.pos.x, player.pos.z);
-  playerMesh.position.copy(player.pos);
-  playerMesh.rotation.y = player.yaw;
-  shadowDisk.position.set(player.pos.x, player.pos.y+0.06, player.pos.z);
-}
-
-function updateCamera(){
-  if(mode === 'commander'){ camera.position.set(0, 600, 0); camera.lookAt(0, 0, 0); return; }
-  if(mode === 'satellite' || mode === 'menu' || mode === 'settings') return;
-  if(fighter) return; // دوربین جنگنده جداست
-  const offset = new THREE.Vector3(
-    -Math.sin(player.yaw) * player.camDist * Math.cos(player.pitch),
-    player.camHeight - Math.sin(player.pitch) * player.camDist,
-    -Math.cos(player.yaw) * player.camDist * Math.cos(player.pitch)
-  );
-  const target = new THREE.Vector3().copy(player.pos).add(new THREE.Vector3(0, 1.5, 0));
-  camera.position.copy(target).add(offset);
-  camera.lookAt(target);
-}
-function applyMouseLook(){
-  mouseLocked = (document.pointerLockElement === renderer.domElement);
-  if(mouseLocked && mode === 'play'){
-    player.yaw -= mouseDX * 0.002;
-    player.pitch -= mouseDY * 0.002;
-    player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch));
-  }
-  mouseDX = 0; mouseDY = 0;
-}
-
-/* ==================== BUILD MODE ==================== */
-const buildMenuEl = document.getElementById('buildmenu');
-const buildItemsEl = document.getElementById('build-items');
-const ghostBarEl = document.getElementById('ghostbar');
-
-function buildBuildMenu(){
-  buildItemsEl.innerHTML = '';
-  for(const key in BUILDINGS){
-    const d = BUILDINGS[key];
-    if(key === 'command') continue;
-    const cost = Math.round(d.cost * (1 + (player.country?.bonus?.buildCost || 0)));
-    const el = document.createElement('div');
-    el.className = 'bcard';
-    el.innerHTML = `<div class="ico">${d.ico}</div><div class="info"><div class="name">${d.name}</div><div class="cost">${cost}💰</div></div>`;
-    if(player.money < cost) el.classList.add('disabled');
-    el.addEventListener('click', ()=>{ try { selectBuildType(key, el, cost); } catch(err){} });
-    buildItemsEl.appendChild(el);
-  }
-}
-function toggleBuildMenu(){
-  if(mode === 'build'){ closeBuild(); return; }
-  closeAll();
-  mode = 'build';
-  buildMenuEl.classList.add('open');
-  buildBuildMenu();
-  document.getElementById('btn-build').classList.add('active');
-  SFX.click();
-}
-function selectBuildType(type, el, cost){
-  if(player.money < cost){ toast('پول کافی نیست', 'alert'); SFX.click(); return; }
-  document.querySelectorAll('.bcard').forEach(e=>e.classList.remove('selected'));
-  el.classList.add('selected');
-  selectedBuild = { type, cost };
-  if(ghost) scene.remove(ghost);
-  ghost = createBuildingMesh(type, 'me');
-  ghost.traverse(o=>{ if(o.material && !o.userData.isHpRing){ o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.55; }});
-  scene.add(ghost);
-  ghostBarEl.classList.add('open');
-  SFX.click();
-}
-function updateGhost(){
-  if(!ghost || !selectedBuild) return;
-  const forward = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
-  const gp = player.pos.clone().addScaledVector(forward, 14);
-  gp.x = Math.round(gp.x); gp.z = Math.round(gp.z);
-  ghost.position.set(gp.x, getGroundHeight(gp.x, gp.z), gp.z);
-  const ok = isValidPlacement(gp.x, gp.z);
-  ghost.traverse(o=>{ if(o.material && !o.userData.isHpRing) o.material.color.setHex(ok ? 0x22ff55 : 0xff2222); });
-  ghost.userData.valid = ok;
-}
-function isValidPlacement(x, z){
-  if(NET && NET.mySide){
-    if(NET.mySide > 0 && z < 5) return false;
-    if(NET.mySide < 0 && z > -5) return false;
-  }
-  for(const b of myBuildings){
-    const d = Math.hypot(b.x-x, b.z-z);
-    const minD = (BUILDINGS[b.type].size[0] + BUILDINGS[selectedBuild.type].size[0]) * 0.6 + 5;
-    if(d < minD) return false;
-  }
-  const lim = WORLD.MAP_SIZE/2 - 20;
-  if(Math.abs(x) > lim || Math.abs(z) > lim) return false;
-  return true;
-}
-function confirmBuild(){
-  if(!ghost || !selectedBuild) return;
-  if(!ghost.userData.valid){ toast('جای نامناسب', 'alert'); SFX.click(); return; }
-  if(player.money < selectedBuild.cost){ toast('پول کافی نیست', 'alert'); return; }
-  if(NET && NET.ws && NET.ws.readyState === 1){
-    NET.ws.send(JSON.stringify({ t:'build', type:selectedBuild.type, x:ghost.position.x, z:ghost.position.z }));
-    toast(`${BUILDINGS[selectedBuild.type].name} در حال ساخت...`);
-  }
-  SFX.build();
-  closeBuild();
-}
-function closeBuild(){
-  mode = 'play';
-  buildMenuEl.classList.remove('open');
-  ghostBarEl.classList.remove('open');
-  document.getElementById('btn-build').classList.remove('active');
-  if(ghost){ scene.remove(ghost); ghost = null; }
-  selectedBuild = null;
-}
-
-/* ==================== MISSILE MESH ==================== */
-function createMissileMesh(m){
-  const g = new THREE.Group();
-  const col = m.color || 0x4a4a4a;
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(m.rad || 0.18, m.rad || 0.18, m.len || 1.2, 12), new THREE.MeshLambertMaterial({ color:col }));
-  g.add(body);
-  const tipColor = m.tip === 'dark' ? 0x222222 : 0x888888;
-  const tip = new THREE.Mesh(new THREE.ConeGeometry((m.rad||0.18)*1.02, (m.len||1.2)*0.3, 12), new THREE.MeshLambertMaterial({ color:tipColor }));
-  tip.position.y = (m.len||1.2)/2 + (m.len||1.2)*0.15; g.add(tip);
-  for(let i=0;i<(m.fins || 4);i++){
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, (m.len||1.2)*0.22, (m.rad||0.18)*0.9), new THREE.MeshLambertMaterial({ color:col }));
-    fin.position.y = -(m.len||1.2)*0.42;
-    fin.rotation.y = (i/(m.fins || 4))*Math.PI*2;
-    fin.position.x = Math.cos(fin.rotation.y)*(m.rad||0.18);
-    fin.position.z = Math.sin(fin.rotation.y)*(m.rad||0.18);
-    g.add(fin);
-  }
-  return g;
-}
-
-function createTruckChassis(scale){
-  const g = new THREE.Group();
-  const s = scale || 1;
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.8*s, 0.8*s, 7*s), new THREE.MeshLambertMaterial({ color:0x6a6a4a }));
-  chassis.position.y = 1.05*s; chassis.castShadow = true; g.add(chassis);
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.6*s, 1.9*s, 2.4*s), new THREE.MeshLambertMaterial({ color:0x5a5a3a }));
-  cab.position.set(0, 2.15*s, 2.4*s); cab.castShadow = true; g.add(cab);
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(2.3*s, 0.9*s, 0.1*s), new THREE.MeshPhongMaterial({ color:0x2a4a6a, shininess:100 }));
-  glass.position.set(0, 2.4*s, 3.6*s); g.add(glass);
-  const wheelGeo = new THREE.CylinderGeometry(0.6*s, 0.6*s, 0.4*s, 14);
-  const wheelMat = new THREE.MeshLambertMaterial({ color:0x111111 });
-  for(const [x,z] of [[-1.45,2.5],[1.45,2.5],[-1.45,0.7],[1.45,0.7],[-1.45,-1.8],[1.45,-1.8],[-1.45,-2.9],[1.45,-2.9]]){
-    const w = new THREE.Mesh(wheelGeo, wheelMat);
-    w.rotation.z = Math.PI/2; w.position.set(x*s, 0.6*s, z*s); g.add(w);
-  }
-  return g;
-}
-
-function createMissileTruck(missile){
-  const g = createTruckChassis(1);
-  const platform = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.3, 4.2), new THREE.MeshLambertMaterial({ color:0x444444 }));
-  platform.position.set(0, 1.5, -1.2); g.add(platform);
-  const mg = createMissileMesh(missile);
-  mg.position.set(0, 1.9, -1.2);
-  mg.rotation.x = Math.PI/2;
-  g.add(mg);
-  g.userData.missileMesh = mg;
-  return g;
-}
-
-function createSAMTruckMesh(){
-  const g = createTruckChassis(1.05);
-  const platform = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.3, 4.2), new THREE.MeshLambertMaterial({ color:0x3a4a2a }));
-  platform.position.set(0, 1.55, -1.2); g.add(platform);
-  const radar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 0.2), new THREE.MeshLambertMaterial({ color:0x999999 }));
-  radar.position.set(0, 3.5, 0.3); radar.rotation.x = -0.3; g.add(radar);
-  for(let i=0;i<4;i++){
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.2, 8), new THREE.MeshLambertMaterial({ color:0xeeeeee }));
-    const row = Math.floor(i/2), col = i%2;
-    tube.position.set(-0.6 + col*1.2, 2.2 + row*1.0, -1.5);
-    tube.rotation.x = -0.5;
-    g.add(tube);
-  }
-  return g;
-}
-
-const trucks = [];
-const samTrucks = [];
-const MAX_TRUCKS = 3;
-const MAX_SAM_TRUCKS = 3;
-
-function updateMissileDots(){
-  const el = document.getElementById('missile-dots');
-  if(!el) return;
-  el.innerHTML = '';
-  for(let i=0;i<MAX_TRUCKS;i++){
-    const d = document.createElement('div');
-    d.className = 'mdot';
-    if(trucks[i]) d.classList.add(trucks[i].reloadTimer > 0 ? 'cooldown' : 'ready');
-    else d.classList.add('empty');
-    el.appendChild(d);
-  }
-  for(let i=0;i<MAX_SAM_TRUCKS;i++){
-    const d = document.createElement('div');
-    d.className = 'mdot';
-    if(samTrucks[i]) d.classList.add(samTrucks[i].cooldown > 0 ? 'cooldown' : 'ready');
-    else d.classList.add('empty');
-    el.appendChild(d);
-  }
-}
-
-function spawnTruck(missile){
-  try {
-    if(NET && NET.ws && NET.ws.readyState === 1){
-      NET.ws.send(JSON.stringify({ t:'spawn_truck', missile_id: missile.id }));
-      closeAll();
-      return;
-    }
-  } catch(err){}
-}
-
-function spawnSAMTruck(){
-  try {
-    if(NET && NET.ws && NET.ws.readyState === 1){
-      NET.ws.send(JSON.stringify({ t:'spawn_sam_truck' }));
-      closeAll();
-      return;
-    }
-  } catch(err){}
-}
-
-/* ==================== SMOKE ==================== */
-const smokeParticles = [];
-function emitSmoke(pos, color){
-  const geo = new THREE.SphereGeometry(0.2 + Math.random()*0.25, 5, 5);
-  const mat = new THREE.MeshBasicMaterial({ color: color || 0xdddddd, transparent:true, opacity:0.7 });
-  const p = new THREE.Mesh(geo, mat);
-  p.position.copy(pos);
-  scene.add(p);
-  smokeParticles.push({ mesh:p, life:0, maxLife:1.5, vel:new THREE.Vector3((Math.random()-0.5)*0.6, 0.4+Math.random()*0.6, (Math.random()-0.5)*0.6) });
-}
-function updateSmoke(dt){
-  for(let i=smokeParticles.length-1;i>=0;i--){
-    const s = smokeParticles[i];
-    s.life += dt;
-    if(s.life >= s.maxLife){ scene.remove(s.mesh); smokeParticles.splice(i, 1); continue; }
-    s.mesh.position.addScaledVector(s.vel, dt);
-    const t = s.life/s.maxLife;
-    s.mesh.material.opacity = 0.7*(1-t);
-    s.mesh.scale.setScalar(1 + t*2.5);
-  }
-}
-
-/* ==================== MISSILES ==================== */
-const activeMissiles = [];
-const activeInterceptors = [];
-const activeBombs = [];  // بمب‌های در حال سقوط
-let missileCamTarget = null;
-
-function launchMissile(truck, targetPos){
-  try {
-    if(truck.reloadTimer > 0){ toast('هنوز آماده نیست', 'alert'); return; }
-    if(NET && NET.ws && NET.ws.readyState === 1){
-      NET.ws.send(JSON.stringify({ t:'launch_missile', truck_id: truck.serverId, tx: targetPos.x, tz: targetPos.z }));
-      return;
-    }
-  } catch(err){}
-}
-
-/* ==================== FIGHTER ==================== */
-let fighter = null;
-let fighterBombCooldown = 0;
-const FIGHTER_BOMB_CD = 10;
-let enemyFighterMesh = null;
-
-function createFighterMesh(data){
-  const g = new THREE.Group();
-  const bodyF = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 4, 4, 8), new THREE.MeshLambertMaterial({ color:data.color || 0x8899aa }));
-  bodyF.rotation.x = Math.PI/2; bodyF.castShadow = true; g.add(bodyF);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.4, 8), new THREE.MeshLambertMaterial({ color:data.color || 0x8899aa }));
-  nose.rotation.x = -Math.PI/2; nose.position.z = 2.7; g.add(nose);
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(7, 0.25, 1.5), new THREE.MeshLambertMaterial({ color:data.color || 0x8899aa }));
-  g.add(wing);
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 1.2), new THREE.MeshLambertMaterial({ color:data.color || 0x8899aa }));
-  tail.position.set(0, 0.35, -2.4); g.add(tail);
-  const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.4, 1.2), new THREE.MeshLambertMaterial({ color:data.color || 0x8899aa }));
-  tailFin.position.set(0, 0.95, -2.4); g.add(tailFin);
-  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 8, 0, Math.PI*2, 0, Math.PI/2), new THREE.MeshPhongMaterial({ color:0x2a4a6a, shininess:100 }));
-  cockpit.position.set(0, 0.4, 0.6); g.add(cockpit);
-  return g;
-}
-
-function spawnFighter(fighterData){
-  try {
-    if(fighter) return;
-    if(!myBuildings.find(b=>b.type === 'airport')){ toast('اول فرودگاه بساز', 'alert'); return; }
-    const data = fighterData || player.country.fighters[0];
-    if(NET && NET.ws && NET.ws.readyState === 1){
-      NET.ws.send(JSON.stringify({ t:'spawn_fighter', fighter_type: data.id }));
-      // منتظر fighter_spawned از سرور
-      return;
-    }
-  } catch(err){}
-}
-
-function onFighterSpawnedFromServer(){
-  // سرور تایید کرد، جنگنده رو محلی بساز
-  const data = player.country.fighters[0];
-  const g = createFighterMesh(data);
-  const p = player.pos.clone(); p.y = 50;
-  g.position.copy(p);
-  scene.add(g);
-  fighter = { mesh:g, pos:p, yaw:player.yaw, hp:data.hp, maxHp:data.hp, alive:true, speed:data.speed, bombDmg:data.bombDmg, name:data.name };
-  player.inVehicle = fighter;
-  playerMesh.visible = false;
-  shadowDisk.visible = false;
-  toast(`✈️ سوار ${data.name} شدی`);
-}
-
-function updateFighter(dt){
-  if(!fighter || !fighter.alive) return;
-  let turn=0, pitch=0;
-  if(keys['a'] || keys['arrowleft'])  turn -= 1;
-  if(keys['d'] || keys['arrowright']) turn += 1;
-  if(keys['w'] || keys['arrowup'])    pitch -= 1;
-  if(keys['s'] || keys['arrowdown'])  pitch += 1;
-  if(joyActive){ turn += joyVX; pitch += joyVY; }
-  fighter.yaw += turn * 1.2 * dt;
-  const speed = fighter.speed;
-  fighter.pos.x += Math.sin(fighter.yaw) * speed * dt;
-  fighter.pos.z += Math.cos(fighter.yaw) * speed * dt;
-  fighter.pos.y += -pitch * 30 * dt;
-  if(fighter.pos.y < 25) fighter.pos.y = 25;
-  if(fighter.pos.y > 300) fighter.pos.y = 300;
-  const lim = WORLD.MAP_SIZE/2;
-  fighter.pos.x = Math.max(-lim, Math.min(lim, fighter.pos.x));
-  fighter.pos.z = Math.max(-lim, Math.min(lim, fighter.pos.z));
-  fighter.mesh.position.copy(fighter.pos);
-  fighter.mesh.rotation.y = fighter.yaw;
-  fighter.mesh.rotation.z = -turn * 0.6;
-  // ارسال موقعیت به سرور
-  if(NET && NET.ws && NET.ws.readyState === 1){
-    NET.ws.send(JSON.stringify({ t:'fighter_move', x:fighter.pos.x, y:fighter.pos.y, z:fighter.pos.z, yaw:fighter.yaw }));
-  }
-  const target = fighter.pos.clone();
-  const off = new THREE.Vector3(-Math.sin(fighter.yaw)*22, 8, -Math.cos(fighter.yaw)*22);
-  camera.position.copy(target).add(off);
-  camera.lookAt(target);
-}
-
-function landFighter(){
-  if(!fighter) return;
-  scene.remove(fighter.mesh);
-  player.inVehicle = null;
-  fighter = null;
-  playerMesh.visible = true;
-  shadowDisk.visible = true;
-  if(NET && NET.ws && NET.ws.readyState === 1){
-    NET.ws.send(JSON.stringify({ t:'fighter_exit' }));
-  }
-  toast('از جنگنده پیاده شدی');
-}
-
-function crashFighter(){
-  if(!fighter) return;
-  try {
-    const exp = new THREE.Mesh(new THREE.SphereGeometry(8, 12, 12), new THREE.MeshBasicMaterial({ color:0xff5500, transparent:true, opacity:0.9 }));
-    exp.position.copy(fighter.pos); scene.add(exp);
-    setTimeout(()=>scene.remove(exp), 800);
-    SFX.explosion();
-    scene.remove(fighter.mesh);
-    if(NET && NET.ws && NET.ws.readyState === 1){
-      NET.ws.send(JSON.stringify({ t:'fighter_crash' }));
-    }
-    fighter = null;
-    player.inVehicle = null;
-    playerMesh.visible = true;
-    shadowDisk.visible = true;
-    player.pos.set(WORLD.playerBase.x, 0, WORLD.playerBase.z + 30);
-    player.pos.y = getGroundHeight(player.pos.x, player.pos.z);
-    toast('💥 جنگنده سرنگون شد', 'alert');
-  } catch(err){}
-}
-
-function openFighterPanel(){
-  try {
-    if(!myBuildings.find(b=>b.type === 'airport')){ toast('اول فرودگاه بساز', 'alert'); return; }
-    closeAll();
-    mode = 'fighterPanel';
-    missileListEl.innerHTML = '';
-    document.getElementById('panel-title').textContent = '✈️ فرودگاه — انتخاب جنگنده';
-    for(const f of player.country.fighters){
-      const row = document.createElement('div');
-      row.className = 'mrow';
-      row.innerHTML = `
-        <svg class="svg" viewBox="0 0 60 30">
-          <polygon points="10,15 30,10 50,15 30,20" fill="#${f.color.toString(16).padStart(6,'0')}"/>
-          <rect x="24" y="10" width="12" height="3" fill="#556"/>
-        </svg>
-        <div class="info">
-          <div class="name">${f.name}</div>
-          <div class="stats">HP ${f.hp} • سرعت ${f.speed} • بمب ${f.bombDmg}</div>
-        </div>
-        <div class="price">✈️</div>`;
-      row.addEventListener('click', ()=>{ try { spawnFighter(f); closeAll(); } catch(err){} });
-      missileListEl.appendChild(row);
-    }
-    missilePanel.classList.add('open');
-    SFX.click();
-  } catch(err){}
-}
-
-/* ==================== INTERACT ==================== */
-function interact(){
-  try {
-    if(fighter){ landFighter(); return; }
-    if(player.inVehicle && player.inVehicle.isTruck){
-      player.inVehicle = null;
-      playerMesh.visible = true;
-      shadowDisk.visible = true;
-      if(NET && NET.ws && NET.ws.readyState === 1){
-        NET.ws.send(JSON.stringify({ t:'exit_truck' }));
+    if (msg.type === 'join' || msg.type === 'discover') {
+      // به تازه‌وارد پاسخ می‌دهم که هستم
+      state.mqtt.publish(topic(state.room, 'announce'), JSON.stringify({
+        type: 'here', peerId: state.myId
+      }));
+      // اگر تازه‌وارد هست و من قدیمی، من offer می‌دهم
+      if (msg.type === 'join' && !state.peers[msg.peerId]) {
+        createPeerAndOffer(msg.peerId);
       }
-      return;
-    }
-    for(const t of trucks){
-      const d = t.mesh.position.distanceTo(player.pos);
-      if(d < 8){
-        player.inVehicle = { ...t, isTruck:true, speed:16 };
-        player.pos.copy(t.mesh.position);
-        playerMesh.visible = false; shadowDisk.visible = false;
-        if(NET && NET.ws && NET.ws.readyState === 1){
-          NET.ws.send(JSON.stringify({ t:'enter_truck', truck_id: t.serverId }));
-        }
-        toast('🚛 سوار کامیون شدی — با M یا 📡 هدف را انتخاب کن');
-        return;
+    } else if (msg.type === 'here') {
+      // کسی هست، اگر قبلاً باهاش ارتباط ندارم، او offer می‌دهد (role: قدیمی‌ها offer می‌دهند)
+      // پس منتظر offer او می‌مانم — کاری لازم نیست
+      // اما برای اطمینان، اگر بعد از چند ثانیه ارتباطی نبود، خودم offer می‌دهم
+      if (!state.peers[msg.peerId]) {
+        // تأخیر تصادفی برای جلوگیری از تداخل
+        setTimeout(() => {
+          if (!state.peers[msg.peerId]) createPeerAndOffer(msg.peerId);
+        }, 500 + Math.random() * 800);
       }
     }
-    for(const t of samTrucks){
-      const d = t.mesh.position.distanceTo(player.pos);
-      if(d < 8){
-        player.inVehicle = { ...t, isTruck:true, speed:16 };
-        player.pos.copy(t.mesh.position);
-        playerMesh.visible = false; shadowDisk.visible = false;
-        if(NET && NET.ws && NET.ws.readyState === 1){
-          NET.ws.send(JSON.stringify({ t:'enter_truck', truck_id: t.serverId }));
-        }
-        toast('🚛 سوار کامیون پدافند شدی');
-        return;
-      }
+  }
+
+  if (topicStr === topic(state.room, 'bye')) {
+    if (msg.peerId && msg.peerId !== state.myId) {
+      closePeer(msg.peerId);
     }
-    const airport = myBuildings.find(b=>b.type === 'airport' && Math.hypot(b.x - player.pos.x, b.z - player.pos.z) < 20);
-    if(airport){ openFighterPanel(); return; }
-    const mf = myBuildings.find(b=>b.type === 'missileF' && Math.hypot(b.x - player.pos.x, b.z - player.pos.z) < 18);
-    if(mf){ openMissilePanel(); return; }
-  } catch(err){}
-}
-
-function updateTruckDriving(dt){
-  if(!player.inVehicle || !player.inVehicle.isTruck) return;
-  const t = player.inVehicle;
-  const forward = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
-  const right = new THREE.Vector3(-Math.cos(player.yaw), 0, Math.sin(player.yaw));
-  let mx=0, mz=0;
-  if(keys['w'] || keys['arrowup']) mz -= 1;
-  if(keys['s'] || keys['arrowdown']) mz += 1;
-  if(keys['a'] || keys['arrowleft']) mx -= 1;
-  if(keys['d'] || keys['arrowright']) mx += 1;
-  if(joyActive){ mx += joyVX; mz += joyVY; }
-  const move = new THREE.Vector3().addScaledVector(forward, -mz).addScaledVector(right, mx);
-  t.mesh.position.addScaledVector(move, 16*dt);
-  const lim = WORLD.MAP_SIZE/2 - 5;
-  t.mesh.position.x = Math.max(-lim, Math.min(lim, t.mesh.position.x));
-  t.mesh.position.z = Math.max(-lim, Math.min(lim, t.mesh.position.z));
-  if(NET && NET.mySide){
-    if(NET.mySide > 0 && t.mesh.position.z < 5) t.mesh.position.z = 5;
-    if(NET.mySide < 0 && t.mesh.position.z > -5) t.mesh.position.z = -5;
   }
-  t.mesh.position.y = getGroundHeight(t.mesh.position.x, t.mesh.position.z);
-  t.mesh.rotation.y = player.yaw;
-  player.pos.copy(t.mesh.position);
-  playerMesh.position.copy(player.pos);
-  playerMesh.rotation.y = player.yaw;
-  if(NET && NET.ws && NET.ws.readyState === 1){
-    NET.ws.send(JSON.stringify({ t:'truck_drive', x: t.mesh.position.x, z: t.mesh.position.z, yaw: player.yaw }));
+
+  // پیام‌های خطاب به من
+  if (topicStr === topicPeer(state.room, state.myId, 'offer')) {
+    await handleOffer(msg.from, msg.sdp);
+  }
+  if (topicStr === topicPeer(state.room, state.myId, 'answer')) {
+    await handleAnswer(msg.from, msg.sdp);
+  }
+  if (topicStr === topicPeer(state.room, state.myId, 'ice')) {
+    await handleIce(msg.from, msg.candidate);
   }
 }
 
-/* ==================== MISSILE PANEL ==================== */
-const missilePanel = document.getElementById('missilepanel');
-const missileListEl = document.getElementById('missile-list');
+// ============================================================
+// مدیریت PeerConnection
+// ============================================================
+function createPeerConnection(peerId) {
+  if (state.peers[peerId]) return state.peers[peerId].pc;
 
-function openMissilePanel(){
-  try {
-    if(!myBuildings.find(b=>b.type === 'missileF')){ toast('اول کارخانه موشک بساز', 'alert'); return; }
-    closeAll();
-    mode = 'missilePanel';
-    missileListEl.innerHTML = '';
-    document.getElementById('panel-title').textContent = '🚀 کارخانه — تولید';
-    for(const m of player.country.missiles){
-      const row = document.createElement('div');
-      row.className = 'mrow';
-      row.innerHTML = `
-        <svg class="svg" viewBox="0 0 60 30">
-          <rect x="5" y="12" width="42" height="6" fill="#${m.color.toString(16).padStart(6, '0')}" rx="2"/>
-          <polygon points="47,10 55,15 47,20" fill="#888"/>
-        </svg>
-        <div class="info">
-          <div class="name">${m.name}</div>
-          <div class="stats">برد ${m.range} • دقت ${Math.round(m.accuracy*100)}٪ • قدرت ${m.power}x</div>
-        </div>
-        <div class="price">${m.cost}💰</div>`;
-      row.addEventListener('click', ()=>{ try{ spawnTruck(m); closeAll(); }catch(err){} });
-      missileListEl.appendChild(row);
+  const pc = new RTCPeerConnection({ iceServers: CONFIG.ICE_SERVERS });
+
+  pc.onicecandidate = (e) => {
+    if (e.candidate) {
+      state.mqtt.publish(topicPeer(state.room, peerId, 'ice'), JSON.stringify({
+        from: state.myId,
+        candidate: e.candidate
+      }));
     }
-    const samRow = document.createElement('div');
-    samRow.className = 'mrow';
-    samRow.innerHTML = `
-      <svg class="svg" viewBox="0 0 60 30">
-        <rect x="5" y="10" width="42" height="10" fill="#3a4a2a" rx="2"/>
-        <rect x="14" y="4" width="8" height="8" fill="#999"/>
-        <rect x="30" y="4" width="8" height="8" fill="#999"/>
-      </svg>
-      <div class="info">
-        <div class="name">🛡️ کامیون پدافند ${player.country.sam.name}</div>
-        <div class="stats">رهگیری خودکار موشک • برد ${player.country.sam.range}</div>
-      </div>
-      <div class="price">500💰</div>`;
-    samRow.addEventListener('click', ()=>{ try{ spawnSAMTruck(); closeAll(); }catch(err){} });
-    missileListEl.appendChild(samRow);
-    missilePanel.classList.add('open');
-    SFX.click();
-  } catch(err){}
-}
+  };
 
-/* ==================== MINIMAP ==================== */
-const miniCanvas = document.getElementById('minimap');
-const miniCtx = miniCanvas.getContext('2d');
-const MINI = miniCanvas.width;
-const miniScale = MINI / WORLD.MAP_SIZE;
-
-function drawMinimap(){
-  miniCtx.fillStyle = 'rgba(15,30,20,0.95)';
-  miniCtx.fillRect(0, 0, MINI, MINI);
-  miniCtx.fillStyle = 'rgba(60,120,220,0.08)';
-  miniCtx.fillRect(0, 0, MINI, MINI/2);
-  miniCtx.fillStyle = 'rgba(220,60,60,0.08)';
-  miniCtx.fillRect(0, MINI/2, MINI, MINI/2);
-  miniCtx.strokeStyle = 'rgba(100,180,255,0.15)';
-  for(let i=0;i<MINI;i+=20){
-    miniCtx.beginPath(); miniCtx.moveTo(i, 0); miniCtx.lineTo(i, MINI); miniCtx.stroke();
-    miniCtx.beginPath(); miniCtx.moveTo(0, i); miniCtx.lineTo(MINI, i); miniCtx.stroke();
-  }
-  miniCtx.strokeStyle = 'rgba(255,255,255,0.35)';
-  miniCtx.beginPath(); miniCtx.moveTo(0, MINI/2); miniCtx.lineTo(MINI, MINI/2); miniCtx.stroke();
-  const toMini = (x, z)=>[ (x + WORLD.MAP_SIZE/2)*miniScale, (z + WORLD.MAP_SIZE/2)*miniScale ];
-  for(const b of myBuildings){ const [mx,my] = toMini(b.x, b.z); miniCtx.fillStyle = '#4af'; miniCtx.fillRect(mx-2.5, my-2.5, 5, 5); }
-  for(const b of enemyBuildings){ const [mx,my] = toMini(b.x, b.z); miniCtx.fillStyle = '#f44'; miniCtx.fillRect(mx-2.5, my-2.5, 5, 5); }
-  for(const m of activeMissiles){
-    const [mx,my] = toMini(m.pos.x, m.pos.z);
-    const blink = Math.floor(performance.now()/200)%2;
-    miniCtx.fillStyle = m.team === 'me' ? (blink ? '#4ff' : '#0aa') : (blink ? '#f88' : '#a00');
-    miniCtx.beginPath(); miniCtx.arc(mx, my, 5, 0, 7); miniCtx.fill();
-  }
-  for(const t of trucks){ const [mx,my] = toMini(t.mesh.position.x, t.mesh.position.z); miniCtx.fillStyle = '#ff0'; miniCtx.fillRect(mx-3, my-3, 6, 6); }
-  for(const t of samTrucks){ const [mx,my] = toMini(t.mesh.position.x, t.mesh.position.z); miniCtx.fillStyle = '#0f8'; miniCtx.beginPath(); miniCtx.arc(mx, my, 4, 0, 7); miniCtx.fill(); }
-  // بمب‌ها
-  for(const b of activeBombs){
-    const [mx,my] = toMini(b.pos.x, b.pos.z);
-    const blink = Math.floor(performance.now()/200)%2;
-    miniCtx.fillStyle = blink ? '#ff0' : '#a80';
-    miniCtx.beginPath(); miniCtx.arc(mx, my, 4, 0, 7); miniCtx.fill();
-  }
-  const [px,py] = toMini(player.pos.x, player.pos.z);
-  miniCtx.fillStyle = '#4f4';
-  miniCtx.beginPath(); miniCtx.arc(px, py, 5, 0, 7); miniCtx.fill();
-  miniCtx.strokeStyle = '#4f4'; miniCtx.lineWidth = 2;
-  miniCtx.beginPath(); miniCtx.moveTo(px, py);
-  miniCtx.lineTo(px + Math.sin(player.yaw)*10, py + Math.cos(player.yaw)*10); miniCtx.stroke();
-  // دشمن
-  if(NET && enemyPlayerMesh){
-    const [ex,ey] = toMini(enemyPlayerMesh.position.x, enemyPlayerMesh.position.z);
-    miniCtx.fillStyle = '#f88';
-    miniCtx.beginPath(); miniCtx.arc(ex, ey, 5, 0, 7); miniCtx.fill();
-    miniCtx.strokeStyle = '#f88'; miniCtx.lineWidth = 2;
-    miniCtx.beginPath(); miniCtx.moveTo(ex, ey);
-    miniCtx.lineTo(ex + Math.sin(enemyPlayerMesh.rotation.y)*10, ey + Math.cos(enemyPlayerMesh.rotation.y)*10); miniCtx.stroke();
-  }
-  // جنگنده دشمن
-  if(enemyFighterMesh){
-    const [ex,ey] = toMini(enemyFighterMesh.position.x, enemyFighterMesh.position.z);
-    miniCtx.fillStyle = '#ff4400';
-    miniCtx.beginPath(); miniCtx.arc(ex, ey, 6, 0, 7); miniCtx.fill();
-  }
-}
-
-safeOn('minimap-toggle', 'click', ()=>{
-  const w = document.getElementById('minimap-wrap');
-  w.classList.toggle('collapsed');
-  document.getElementById('minimap-toggle').textContent = w.classList.contains('collapsed') ? '+' : '−';
-}, 'minimap-toggle');
-
-/* ==================== COMMANDER ==================== */
-const cmdOverlay = document.getElementById('cmdoverlay');
-const raycaster = new THREE.Raycaster();
-
-function toggleCommander(){
-  if(mode === 'commander'){ closeCommander(); return; }
-  closeAll();
-  mode = 'commander';
-  cmdOverlay.classList.add('open');
-  document.getElementById('btn-cmd').classList.add('active');
-}
-function closeCommander(){
-  mode = 'play';
-  cmdOverlay.classList.remove('open');
-  document.getElementById('btn-cmd').classList.remove('active');
-}
-safeOn('cmdoverlay', 'click', (e)=>{
-  try {
-    const rect = cmdOverlay.getBoundingClientRect();
-    const ndc = new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2 - 1, -((e.clientY-rect.top)/rect.height)*2 + 1);
-    raycaster.setFromCamera(ndc, camera);
-    const hit = raycaster.intersectObject(ground);
-    if(hit.length){
-      const p = hit[0].point;
-      const readyTruck = trucks.find(t=>t.reloadTimer <= 0);
-      if(readyTruck){ launchMissile(readyTruck, new THREE.Vector3(p.x, 0, p.z)); closeCommander(); }
-      else toast('کامیون آماده نداری', 'alert');
+  pc.ontrack = (e) => {
+    const el = makeAudioEl(peerId);
+    if (el.srcObject !== e.streams[0]) {
+      el.srcObject = e.streams[0];
     }
-  } catch(err){}
-}, 'cmdoverlay');
+    el.play().catch(err => console.warn('پخش صدا نیاز به تعامل دارد:', err));
+  };
 
-/* ==================== SATELLITE ==================== */
-const satOverlay = document.getElementById('satoverlay');
-let satActive = false;
-let savedFog = null;
-
-function toggleSatellite(){
-  if(satActive){ closeSatellite(); return; }
-  if(!myBuildings.find(b=>b.type === 'satellite')){ toast('📡 اول پایگاه ماهواره بساز', 'alert'); return; }
-  closeAll();
-  mode = 'satellite';
-  satActive = true;
-  satOverlay.classList.add('open');
-  document.getElementById('btn-sat').classList.add('active');
-  savedFog = scene.fog;
-  scene.fog = null;
-  for(const b of enemyBuildings){
-    b.mesh.traverse(o=>{ if(o.material && o.material.emissive && !o.userData.isHpRing){ o.userData.originalEmissive = o.material.emissive.clone(); o.material.emissive = new THREE.Color(0xff2222); } });
-  }
-}
-function closeSatellite(){
-  mode = 'play';
-  satActive = false;
-  satOverlay.classList.remove('open');
-  document.getElementById('btn-sat').classList.remove('active');
-  if(savedFog){ scene.fog = savedFog; savedFog = null; }
-  for(const b of enemyBuildings){
-    b.mesh.traverse(o=>{ if(o.userData.originalEmissive){ o.material.emissive = o.userData.originalEmissive; } });
-  }
-}
-safeOn('satoverlay', 'click', (e)=>{
-  try {
-    const rect = satOverlay.getBoundingClientRect();
-    const ndc = new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2 - 1, -((e.clientY-rect.top)/rect.height)*2 + 1);
-    raycaster.setFromCamera(ndc, satCam);
-    const hit = raycaster.intersectObject(ground);
-    if(hit.length){
-      const p = hit[0].point;
-      const readyTruck = trucks.find(t=>t.reloadTimer <= 0);
-      if(readyTruck){ launchMissile(readyTruck, new THREE.Vector3(p.x, 0, p.z)); closeSatellite(); }
-      else toast('کامیون آماده نداری', 'alert');
+  pc.onconnectionstatechange = () => {
+    if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) {
+      // تلاش مجدد نمی‌کنیم، فقط منتظر می‌مانیم
     }
-  } catch(err){}
-}, 'satoverlay');
-function updateSatelliteCamera(){ satCam.position.set(0, 480, 320); satCam.lookAt(0, 0, -120); }
-/* ==================== WIN/LOSE ==================== */
-function checkWinLose(){
-  try {
-    const myCmd = myBuildings.find(b=>b.type === 'command');
-    const enCmd = enemyBuildings.find(b=>b.type === 'command');
-    if(!enCmd){ gameOver('بردی! 🎉'); return; }
-    if(!myCmd){ gameOver('باختی!'); return; }
-  } catch(err){}
-}
-function gameOver(msg){
-  if(mode === 'over') return;
-  mode = 'over';
-  toast(msg + ' — بازی تمام شد', 'alert');
-  setTimeout(()=>{ location.reload(); }, 4500);
-}
+  };
 
-/* ==================== TOAST (گوشه صفحه) ==================== */
-const toastEl = document.getElementById('toast');
-let toastTimer = null;
-function toast(msg, type){
-  toastEl.textContent = msg;
-  toastEl.className = 'show';
-  if(type) toastEl.classList.add(type);
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=> toastEl.classList.remove('show'), 3000);
-}
-
-/* ==================== BOMB (جنگنده) ==================== */
-function bombArea(pos, dmg){
-  try {
-    if(NET && NET.ws && NET.ws.readyState === 1){
-      NET.ws.send(JSON.stringify({ t:'fighter_bomb', x: pos.x, z: pos.z }));
-      return;
-    }
-  } catch(err){}
-}
-
-/* ==================== UI BINDINGS ==================== */
-const mainMenu = document.getElementById('mainmenu');
-safeOn('btn-menu', 'click', ()=>{
-  if(mode === 'menu'){ mainMenu.classList.remove('open'); mode = 'play'; }
-  else { mainMenu.classList.add('open'); mode = 'menu'; }
-}, 'btn-menu');
-safeOn('mm-resume', 'click', ()=>{ mainMenu.classList.remove('open'); mode = 'play'; }, 'mm-resume');
-safeOn('mm-surrender', 'click', ()=>{ 
-  if(NET && NET.ws && NET.ws.readyState === 1){ NET.ws.send(JSON.stringify({ t:'surrender' })); }
-  gameOver('تسلیم شدی'); 
-}, 'mm-surrender');
-safeOn('btn-cmd', 'click', toggleCommander, 'btn-cmd');
-safeOn('btn-sat', 'click', toggleSatellite, 'btn-sat');
-safeOn('btn-missilepanel', 'click', openMissilePanel, 'btn-missilepanel');
-safeOn('btn-build', 'click', toggleBuildMenu, 'btn-build');
-safeOn('btn-interact', 'click', interact, 'btn-interact');
-safeOn('btn-fire', 'click', ()=>{
-  if(fighter){
-    if(fighterBombCooldown > 0){ toast(`بمب در حال بارگذاری (${Math.ceil(fighterBombCooldown)}ث)`, 'alert'); return; }
-    const target = new THREE.Vector3(fighter.pos.x + Math.sin(fighter.yaw)*50, 0, fighter.pos.z + Math.cos(fighter.yaw)*50);
-    bombArea(target, fighter.bombDmg);
-    fighterBombCooldown = FIGHTER_BOMB_CD;
-  }
-}, 'btn-fire');
-
-function closeAll(){
-  mainMenu.classList.remove('open');
-  missilePanel.classList.remove('open');
-  cmdOverlay.classList.remove('open');
-  satOverlay.classList.remove('open');
-  buildMenuEl.classList.remove('open');
-  ghostBarEl.classList.remove('open');
-  document.querySelectorAll('.iconbtn').forEach(b=>b.classList.remove('active'));
-  if(ghost){ scene.remove(ghost); ghost = null; }
-  if(mode !== 'play' && mode !== 'over') mode = 'play';
-  if(satActive){ closeSatellite(); }
-  const sp = document.getElementById('settingspanel');
-  if(sp) sp.classList.remove('open');
-}
-safeOn('ghost-cancel', 'click', closeBuild, 'ghost-cancel');
-safeOn('ghost-ok', 'click', confirmBuild, 'ghost-ok');
-safeOn('missilepanel', 'click', (e)=>{ if(e.target === missilePanel) closeAll(); }, 'missilepanel-bg');
-
-/* ==================== SETTINGS PANEL ==================== */
-const settingsPanel = document.getElementById('settingspanel');
-const slJoy = document.getElementById('sl-joy'), svJoy = document.getElementById('sv-joy');
-const slFire = document.getElementById('sl-fire'), svFire = document.getElementById('sv-fire');
-const slSmall = document.getElementById('sl-small'), svSmall = document.getElementById('sv-small');
-const slIcon = document.getElementById('sl-icon'), svIcon = document.getElementById('sv-icon');
-const slMini = document.getElementById('sl-mini'), svMini = document.getElementById('sv-mini');
-const slFont = document.getElementById('sl-font'), svFont = document.getElementById('sv-font');
-const slToast = document.getElementById('sl-toast'), svToast = document.getElementById('sv-toast');
-
-function refreshSliders(){
-  if(!slJoy) return;
-  slJoy.value = currentSettings.joy; svJoy.textContent = currentSettings.joy + 'px';
-  slFire.value = currentSettings.fire; svFire.textContent = currentSettings.fire + 'px';
-  slSmall.value = currentSettings.small; svSmall.textContent = currentSettings.small + 'px';
-  slIcon.value = currentSettings.icon; svIcon.textContent = currentSettings.icon + 'px';
-  slMini.value = currentSettings.mini; svMini.textContent = currentSettings.mini + 'px';
-  slFont.value = currentSettings.font; svFont.textContent = currentSettings.font + 'px';
-  if(slToast){ slToast.value = currentSettings.toastFont; svToast.textContent = currentSettings.toastFont + 'px'; }
-}
-refreshSliders();
-
-function bindSlider(el, valEl, key, suffix){
-  if(!el) return;
-  el.addEventListener('input', ()=>{
-    try {
-      currentSettings[key] = parseInt(el.value);
-      valEl.textContent = currentSettings[key] + suffix;
-      applySettings(currentSettings);
-      saveSettings(currentSettings);
-    } catch(err){}
-  });
-}
-bindSlider(slJoy, svJoy, 'joy', 'px');
-bindSlider(slFire, svFire, 'fire', 'px');
-bindSlider(slSmall, svSmall, 'small', 'px');
-bindSlider(slIcon, svIcon, 'icon', 'px');
-bindSlider(slMini, svMini, 'mini', 'px');
-bindSlider(slFont, svFont, 'font', 'px');
-bindSlider(slToast, svToast, 'toastFont', 'px');
-
-safeOn('mm-settings', 'click', ()=>{ refreshSliders(); mainMenu.classList.remove('open'); settingsPanel.classList.add('open'); mode = 'settings'; }, 'mm-settings');
-safeOn('st-close', 'click', ()=>{ settingsPanel.classList.remove('open'); mainMenu.classList.add('open'); mode = 'menu'; }, 'st-close');
-safeOn('st-reset', 'click', ()=>{
-  currentSettings = { ...DEFAULTS };
-  applySettings(currentSettings);
-  saveSettings(currentSettings);
-  refreshSliders();
-  toast('تنظیمات بازنشانی شد');
-}, 'st-reset');
-
-/* ==================== NETWORK LAYER ==================== */
-let NET = null;
-let enemyPlayerMesh = null;
-
-function createEnemyPlayerMesh(){
-  const g = new THREE.Group();
-  const torso2 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.4, 8), new THREE.MeshLambertMaterial({ color:0x5a2a2a }));
-  torso2.position.y = 1.2; torso2.castShadow = true; g.add(torso2);
-  const head2 = new THREE.Mesh(new THREE.SphereGeometry(0.33, 12, 12), new THREE.MeshLambertMaterial({ color:0xffcc99 }));
-  head2.position.y = 2.15; g.add(head2);
-  const helmet2 = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 8, 0, Math.PI*2, 0, Math.PI/2), new THREE.MeshLambertMaterial({ color:0x5a3a3a }));
-  helmet2.position.y = 2.24; g.add(helmet2);
-  const armL2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.0, 6), new THREE.MeshLambertMaterial({ color:0x5a2a2a }));
-  armL2.position.set(-0.58, 1.2, 0); g.add(armL2);
-  const armR2 = armL2.clone(); armR2.position.x = 0.58; g.add(armR2);
-  const legL2 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.1, 6), new THREE.MeshLambertMaterial({ color:0x3a1a1a }));
-  legL2.position.set(-0.24, 0.55, 0); g.add(legL2);
-  const legR2 = legL2.clone(); legR2.position.x = 0.24; g.add(legR2);
-  return g;
-}
-
-function connectToServer(url){
-  try {
-    const ws = new WebSocket(url);
-    const statusEl = document.getElementById('net-status');
-    const waitEl = document.getElementById('net-waiting');
-    
-    ws.onopen = ()=>{
-      console.log('[NET] connected');
-      statusEl.className = 'net-status ok';
-      statusEl.textContent = '✅ متصل شد. در انتظار بازیکن دوم...';
-      statusEl.style.display = 'block';
-      waitEl.classList.add('active');
-      ws.send(JSON.stringify({ t:'select_country', country: chosenCountryKey }));
-    };
-    
-    ws.onerror = ()=>{
-      statusEl.className = 'net-status err';
-      statusEl.textContent = '❌ خطا در اتصال. آدرس و شبکه را چک کنید.';
-      statusEl.style.display = 'block';
-    };
-    
-    ws.onclose = ()=>{ if(NET){ toast('اتصال قطع شد', 'alert'); } };
-    
-    ws.onmessage = (ev)=>{
-      try { handleServerMessage(JSON.parse(ev.data)); }
-      catch(err){ console.error('[NET] parse', err); }
-    };
-    
-    NET = { ws, pid: null, roomId: null, myBaseZ: 400, mySide: 1 };
-  } catch(err){ console.error('[NET] connect fail', err); }
-}
-
-function handleServerMessage(msg){
-  const t = msg.t;
-  
-  if(t === 'joined'){
-    NET.pid = msg.you;
-    NET.roomId = msg.room;
-    console.log('[NET] joined room', msg.room, 'as', msg.you);
-  }
-  else if(t === 'start'){
-    document.getElementById('net-status').style.display = 'none';
-    document.getElementById('net-waiting').classList.remove('active');
-    const mySide = msg.mySide;
-    NET.mySide = mySide;
-    NET.myBaseZ = msg.myBaseZ;
-    console.log('[NET] START side:', mySide);
-    showCountdown(3, ()=>{
-      beginGame(NET.myBaseZ, mySide);
-      enemyPlayerMesh = createEnemyPlayerMesh();
-      enemyPlayerMesh.position.set(0, getGroundHeight(0, -mySide*430), -mySide*430);
-      scene.add(enemyPlayerMesh);
+  // اگر میکروفون فعال است، track را اضافه می‌کنم
+  const senders = [];
+  if (state.localStream) {
+    state.localStream.getAudioTracks().forEach(track => {
+      const sender = pc.addTrack(track, state.localStream);
+      senders.push(sender);
     });
   }
-  else if(t === 'state'){
-    if(isGameRunning()) applyServerState(msg);
-  }
-  else if(t === 'explosion'){
-    const exp = new THREE.Mesh(
-      new THREE.SphereGeometry(8, 12, 12),
-      new THREE.MeshBasicMaterial({ color:0xff8800, transparent:true, opacity:0.9 })
-    );
-    exp.position.set(msg.x, getGroundHeight(msg.x, msg.z) + 4, msg.z);
-    scene.add(exp);
-    const exp2 = new THREE.Mesh(
-      new THREE.RingGeometry(4, 12, 24),
-      new THREE.MeshBasicMaterial({ color:0xffdd44, transparent:true, opacity:0.8, side:THREE.DoubleSide })
-    );
-    exp2.rotation.x = -Math.PI/2;
-    exp2.position.set(msg.x, getGroundHeight(msg.x, msg.z) + 0.6, msg.z);
-    scene.add(exp2);
-    for(let i=0;i<12;i++){
-      emitSmoke(
-        new THREE.Vector3(msg.x + (Math.random()-0.5)*10, getGroundHeight(msg.x, msg.z) + Math.random()*5, msg.z + (Math.random()-0.5)*10),
-        0x888888
-      );
-    }
-    setTimeout(() => { scene.remove(exp); scene.remove(exp2); }, 900);
-    SFX.explosion();
-  }
-  else if(t === 'missile_hit'){
-    if(msg.hit){
-      const names = msg.destroyed.map(d => BUILDINGS[d]?.name || d).join('، ');
-      const text = names ? `🎯 موشک خورد! ${names} نابود شد` : `🎯 موشک خورد! ${Math.round(msg.damage)} آسیب`;
-      toast(text, 'success');
-    } else {
-      toast('❌ موشک به هدف نخورد', 'alert');
-    }
-  }
-  else if(t === 'bomb_hit'){
-    const names = msg.destroyed.map(d => BUILDINGS[d]?.name || d).join('، ');
-    const text = names ? `💥 بمب خورد! ${names} نابود شد` : `💥 بمب خورد! ${Math.round(msg.damage)} آسیب`;
-    toast(text, 'success');
-  }
-  else if(t === 'missile_intercepted'){
-    toast('🛡️ پدافند موشک شما را رهگیری کرد!', 'alert');
-    SFX.alarm();
-  }
-  else if(t === 'under_attack'){
-    toast(`⚠️ حمله هوایی! ${Math.round(msg.damage)} آسیب`, 'alert');
-    showDamageFx();
-    SFX.alarm();
-  }
-  else if(t === 'intercepted'){
-    const exp = new THREE.Mesh(
-      new THREE.SphereGeometry(4, 8, 8),
-      new THREE.MeshBasicMaterial({ color:0x00ff88, transparent:true, opacity:0.9 })
-    );
-    exp.position.set(msg.x, msg.y, msg.z);
-    scene.add(exp);
-    setTimeout(()=>scene.remove(exp), 500);
-  }
-  // ═══ جدید: پیام‌های جنگنده ═══
-  else if(t === 'fighter_spawned'){
-    onFighterSpawnedFromServer();
-  }
-  else if(t === 'fighter_exit_ok'){
-    // سرور تایید پیاده شدن
-  }
-  else if(t === 'fighter_crashed'){
-    // جنگنده کسی سقوط کرد (دشمن یا خودم)
-    if(msg.owner_pid === NET.pid){
-      // من بودم، محلی هم پاک کن
-      if(fighter){ scene.remove(fighter.mesh); fighter = null; player.inVehicle = null; playerMesh.visible = true; shadowDisk.visible = true; }
-    } else {
-      // دشمن بود، مش دشمن رو پاک کن
-      if(enemyFighterMesh){ scene.remove(enemyFighterMesh); enemyFighterMesh = null; }
-    }
-    // انفجار
-    const exp = new THREE.Mesh(new THREE.SphereGeometry(8, 12, 12), new THREE.MeshBasicMaterial({ color:0xff5500, transparent:true, opacity:0.9 }));
-    exp.position.set(msg.x, msg.y, msg.z);
-    scene.add(exp);
-    setTimeout(()=>scene.remove(exp), 800);
-    SFX.explosion();
-    toast('💥 یک جنگنده سرنگون شد', 'alert');
-  }
-  else if(t === 'gameover'){
-    if(msg.winner === NET.pid) gameOver('بردی! 🎉');
-    else if(msg.winner === null) gameOver('مساوی');
-    else gameOver('باختی!');
-  }
+
+  state.peers[peerId] = { pc, senders };
+  updatePeerCount();
+  return pc;
 }
 
-function applyServerState(state){
+async function createPeerAndOffer(peerId) {
+  const pc = createPeerConnection(peerId);
+
   try {
-    if(!state.players || !NET) return;
-    const me = state.players[NET.pid];
-    const opp = Object.values(state.players).find(p=>p.id !== NET.pid);
-    if(!me) return;
-    player.money = me.money;
-    player.income = me.income;
-    player.energyUsed = me.energy_used;
-    player.energyCap = me.energy_cap;
-    syncBuildings(myBuildings, me.buildings, 'me');
-    if(opp){
-      if(enemyPlayerMesh){
-        if(!opp.fighter){  // اگر دشمن سوار جنگنده نیست، بازیکن پیاده رو ببین
-          enemyPlayerMesh.visible = true;
-          enemyPlayerMesh.position.set(opp.x, getGroundHeight(opp.x, opp.z), opp.z);
-          enemyPlayerMesh.rotation.y = opp.yaw;
-        } else {
-          enemyPlayerMesh.visible = false;
-        }
-      }
-      syncBuildings(enemyBuildings, opp.buildings, 'enemy');
-      // ═══ جنگنده دشمن ═══
-      if(opp.fighter){
-        if(!enemyFighterMesh){
-          const fdata = COUNTRIES[opp.country]?.fighters?.find(f=>f.id === opp.fighter.fighter_type) || { color:0xaa4444 };
-          enemyFighterMesh = createFighterMesh({ color:0xaa4444 });
-          scene.add(enemyFighterMesh);
-        }
-        enemyFighterMesh.position.set(opp.fighter.x, opp.fighter.y, opp.fighter.z);
-        enemyFighterMesh.rotation.y = opp.fighter.yaw;
-      } else {
-        if(enemyFighterMesh){ scene.remove(enemyFighterMesh); enemyFighterMesh = null; }
-      }
-    }
-    syncMissiles(state.missiles);
-    syncInterceptors(state.interceptors);
-    syncBombs(state.bombs);
-    if(me.trucks) syncTrucks(me.trucks);
-    if(me.sam_trucks) syncSAMTrucks(me.sam_trucks);
-    // کول‌داون بمب جنگنده
-    if(me.fighter_bomb_cd !== undefined){
-      fighterBombCooldown = me.fighter_bomb_cd;
-    }
-  } catch(err){ console.error('[ERROR-applyServerState]', err); }
-}
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
 
-function syncBuildings(targetList, serverList, team){
-  if(!serverList) return;
-  for(let i=targetList.length-1;i>=0;i--){
-    const b = targetList[i];
-    if(b.serverId && !serverList.find(s=>s.id === b.serverId)){
-      scene.remove(b.mesh);
-      targetList.splice(i, 1);
-    }
-  }
-  for(const s of serverList){
-    let existing = targetList.find(b=>b.serverId === s.id);
-    if(!existing){
-      const m = createBuildingMesh(s.type, team);
-      m.position.set(s.x, getGroundHeight(s.x, s.z), s.z);
-      scene.add(m);
-      targetList.push({
-        type: s.type, mesh:m, hp: s.hp, maxHp: s.maxHp,
-        x: s.x, z: s.z, y: getGroundHeight(s.x, s.z), team,
-        colW: BUILDINGS[s.type].size[0], colD: BUILDINGS[s.type].size[2], serverId: s.id
-      });
-      if(team === 'me') recalcEconomy();
-    } else {
-      existing.hp = s.hp;
-    }
-  }
-}
-
-function syncTrucks(serverTrucks){
-  if(!serverTrucks) return;
-  const serverIds = new Set(serverTrucks.map(t=>t.id));
-  for(let i=trucks.length-1;i>=0;i--){
-    const t = trucks[i];
-    if(t.serverId && !serverIds.has(t.serverId)){ scene.remove(t.mesh); trucks.splice(i, 1); }
-  }
-  for(const s of serverTrucks){
-    let existing = trucks.find(t=>t.serverId === s.id);
-    if(!existing){
-      const missileData = player.country.missiles.find(m=>m.id === s.missile_id);
-      if(!missileData) continue;
-      const m = createMissileTruck(missileData);
-      m.position.set(s.x, getGroundHeight(s.x, s.z), s.z);
-      scene.add(m);
-      if(s.reload > 0) m.userData.missileMesh.visible = false;
-      trucks.push({ mesh:m, missile:missileData, reloadTimer:s.reload, firing:false, serverId:s.id });
-      SFX.build();
-    } else {
-      existing.mesh.position.set(s.x, getGroundHeight(s.x, s.z), s.z);
-      existing.reloadTimer = s.reload;
-      if(existing.mesh.userData.missileMesh) existing.mesh.userData.missileMesh.visible = (s.reload <= 0);
-    }
-  }
-  updateMissileDots();
-}
-
-function syncSAMTrucks(serverSamTrucks){
-  if(!serverSamTrucks) return;
-  const serverIds = new Set(serverSamTrucks.map(t=>t.id));
-  for(let i=samTrucks.length-1;i>=0;i--){
-    const t = samTrucks[i];
-    if(t.serverId && !serverIds.has(t.serverId)){ scene.remove(t.mesh); samTrucks.splice(i, 1); }
-  }
-  for(const s of serverSamTrucks){
-    let existing = samTrucks.find(t=>t.serverId === s.id);
-    if(!existing){
-      const m = createSAMTruckMesh();
-      m.position.set(s.x, getGroundHeight(s.x, s.z), s.z);
-      scene.add(m);
-      samTrucks.push({ mesh:m, hp:400, maxHp:400, cooldown:s.cooldown||0, serverId:s.id });
-      SFX.build();
-    } else {
-      existing.mesh.position.set(s.x, getGroundHeight(s.x, s.z), s.z);
-      existing.cooldown = s.cooldown || 0;
-    }
-  }
-  updateMissileDots();
-}
-
-function syncMissiles(serverMissiles){
-  if(!serverMissiles) return;
-  const serverIds = new Set(serverMissiles.map(m=>m.id));
-  for(let i=activeMissiles.length-1;i>=0;i--){
-    const m = activeMissiles[i];
-    if(m.serverId && !serverIds.has(m.serverId)){ scene.remove(m.mesh); activeMissiles.splice(i, 1); }
-  }
-  for(const s of serverMissiles){
-    let existing = activeMissiles.find(m=>m.serverId === s.id);
-    if(!existing){
-      const md = player.country.missiles.find(x=>x.id === s.missile_id) || { len:1.2, rad:0.18, color:0x5a5a5a };
-      const mg = createMissileMesh(md);
-      mg.position.set(s.x, s.y, s.z);
-      scene.add(mg);
-      existing = {
-        mesh: mg, pos: new THREE.Vector3(s.x, s.y, s.z),
-        target: new THREE.Vector3(s.tx, 0, s.tz),
-        serverId: s.id, team: s.owner_pid === NET.pid ? 'me' : 'enemy',
-        phase: s.phase, missileData: md
-      };
-      activeMissiles.push(existing);
-      if(s.owner_pid !== NET.pid) SFX.alarm();
-    } else {
-      existing.pos.set(s.x, s.y, s.z);
-      existing.mesh.position.copy(existing.pos);
-      existing.phase = s.phase;
-    }
-  }
-}
-
-function syncInterceptors(serverInterceptors){
-  if(!serverInterceptors) return;
-  const serverIds = new Set(serverInterceptors.map(i=>i.id));
-  for(let i=activeInterceptors.length-1;i>=0;i--){
-    const ic = activeInterceptors[i];
-    if(ic.serverId && !serverIds.has(ic.serverId)){ scene.remove(ic.mesh); activeInterceptors.splice(i, 1); }
-  }
-  for(const s of serverInterceptors){
-    let existing = activeInterceptors.find(x=>x.serverId === s.id);
-    if(!existing){
-      const g = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.8, 8), new THREE.MeshBasicMaterial({ color:0x00ff88 }));
-      g.position.set(s.x, s.y, s.z);
-      scene.add(g);
-      activeInterceptors.push({ mesh:g, pos:new THREE.Vector3(s.x, s.y, s.z), serverId: s.id });
-    } else {
-      existing.pos.set(s.x, s.y, s.z);
-      existing.mesh.position.copy(existing.pos);
-    }
-  }
-}
-
-// ═══ جدید: بمب‌های در حال سقوط ═══
-function syncBombs(serverBombs){
-  if(!serverBombs) return;
-  const serverIds = new Set(serverBombs.map(b=>b.id));
-  for(let i=activeBombs.length-1;i>=0;i--){
-    const b = activeBombs[i];
-    if(b.serverId && !serverIds.has(b.serverId)){ scene.remove(b.mesh); activeBombs.splice(i, 1); }
-  }
-  for(const s of serverBombs){
-    let existing = activeBombs.find(b=>b.serverId === s.id);
-    if(!existing){
-      const bg = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 8), new THREE.MeshBasicMaterial({ color:0x333333 }));
-      bg.position.set(s.x, s.y, s.z);
-      scene.add(bg);
-      activeBombs.push({ mesh:bg, pos:new THREE.Vector3(s.x, s.y, s.z), serverId: s.id });
-    } else {
-      existing.pos.set(s.x, s.y, s.z);
-      existing.mesh.position.copy(existing.pos);
-    }
-  }
-}
-
-function sendMoveToServer(){
-  if(!NET || !NET.ws || NET.ws.readyState !== 1) return;
-  if(fighter) return; // جنگنده پیام جدا می‌فرسته
-  if(player.inVehicle && player.inVehicle.isTruck) return; // کامیون پیام جدا
-  try {
-    NET.ws.send(JSON.stringify({
-      t:'move',
-      x: player.pos.x, y: player.pos.y, z: player.pos.z,
-      yaw: player.yaw, pitch: player.pitch
+    state.mqtt.publish(topicPeer(state.room, peerId, 'offer'), JSON.stringify({
+      from: state.myId,
+      sdp: pc.localDescription
     }));
-  } catch(err){}
+  } catch (err) {
+    console.error('خطا در ساخت offer:', err);
+  }
 }
 
-/* ==================== LOBBY ==================== */
-const splashEl = document.getElementById('splash');
-const countriesEl = document.getElementById('countries');
-let chosenCountryKey = null;
+async function handleOffer(peerId, sdp) {
+  const pc = createPeerConnection(peerId);
 
-for(const key in COUNTRIES){
-  const c = COUNTRIES[key];
-  const el = document.createElement('div');
-  el.className = 'country';
-  el.dataset.key = key;
-  el.innerHTML = `<div class="flag">${c.flag}</div><div class="name">${c.name}</div><div class="desc">${c.desc}</div>`;
-  el.addEventListener('click', ()=>{
-    document.querySelectorAll('#countries .country').forEach(x=>x.classList.remove('selected'));
-    el.classList.add('selected');
-    chosenCountryKey = key;
-    document.getElementById('btn-country-next').disabled = false;
-    SFX.click();
-  });
-  countriesEl.appendChild(el);
-}
-
-safeOn('btn-country-next', 'click', ()=>{
-  if(!chosenCountryKey) return;
-  document.getElementById('screen-country').classList.remove('active');
-  document.getElementById('screen-mode').classList.add('active');
-  document.getElementById('mode-country-label').textContent = 'کشور: ' + COUNTRIES[chosenCountryKey].flag + ' ' + COUNTRIES[chosenCountryKey].name;
-  SFX.click();
-}, 'btn-country-next');
-
-safeOn('mode-online', 'click', ()=>{
-  document.getElementById('screen-mode').classList.remove('active');
-  document.getElementById('screen-server').classList.add('active');
-  SFX.click();
-}, 'mode-online');
-
-safeOn('btn-server-back', 'click', ()=>{
-  document.getElementById('screen-server').classList.remove('active');
-  document.getElementById('screen-mode').classList.add('active');
-}, 'btn-server-back');
-
-safeOn('btn-mode-back', 'click', ()=>{
-  document.getElementById('screen-mode').classList.remove('active');
-  document.getElementById('screen-country').classList.add('active');
-}, 'btn-mode-back');
-
-safeOn('btn-connect', 'click', ()=>{
-  const url = document.getElementById('server-url').value.trim();
-  if(!url){ toast('آدرس سرور را وارد کنید', 'alert'); return; }
-  connectToServer(url);
-}, 'btn-connect');
-
-safeOn('btn-cancel-wait', 'click', ()=>{
-  if(NET && NET.ws){ try { NET.ws.close(); } catch(err){} }
-  NET = null;
-  document.getElementById('net-waiting').classList.remove('active');
-  document.getElementById('net-status').style.display = 'none';
-}, 'btn-cancel-wait');
-
-/* ==================== COUNTDOWN ==================== */
-function showCountdown(from, onDone){
-  const cd = document.getElementById('countdown');
-  const num = document.getElementById('count-num');
-  cd.classList.add('active');
-  let n = from;
-  num.textContent = n;
-  SFX.click();
-  const iv = setInterval(()=>{
-    n--;
-    if(n > 0){ num.textContent = n; SFX.click(); }
-    else { clearInterval(iv); cd.classList.remove('active'); onDone(); }
-  }, 800);
-}
-
-/* ==================== START GAME ==================== */
-let gameRunning = false;
-function isGameRunning(){ return gameRunning; }
-
-function beginGame(youBaseZ, yourSide){
-  player.countryKey = chosenCountryKey;
-  player.country = COUNTRIES[chosenCountryKey];
-  player.energyCap = 60 + player.country.missiles.length * 8;
-  NET.myBaseZ = youBaseZ;
-  NET.mySide = yourSide;
-  const startZ = (yourSide > 0) ? 430 : -430;
-  player.pos.set(0, 0, startZ);
-  player.pos.y = getGroundHeight(player.pos.x, player.pos.z);
-  playerMesh.position.copy(player.pos);
-  shadowDisk.position.set(player.pos.x, player.pos.y+0.06, player.pos.z);
-  player.yaw = (yourSide > 0) ? Math.PI : 0;
-  splashEl.style.display = 'none';
-  document.getElementById('resources').style.display = '';
-  document.getElementById('topbtns').style.display = '';
-  document.getElementById('minimap-wrap').style.display = '';
-  document.getElementById('joystick').style.display = '';
-  document.getElementById('actionbtns').style.display = '';
-  document.getElementById('kbhint').style.display = '';
-  gameRunning = true;
-  mode = 'play';
-  recalcEconomy();
-  toast(`شروع! ${yourSide > 0 ? '(پایین/آبی)' : '(بالا/قرمز)'}`);
-}
-
-/* ==================== MAIN LOOP ==================== */
-let lastTime = performance.now();
-let lastNetSend = 0;
-
-function animate(){
-  requestAnimationFrame(animate);
   try {
-    const now = performance.now();
-    let dt = (now - lastTime)/1000;
-    lastTime = now;
-    if(dt > 0.1) dt = 0.1;
+    await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
 
-    applyMouseLook();
-
-    if(mode === 'play' || mode === 'build'){
-      updatePlayer(dt);
-      updateTruckDriving(dt);
-      updateGhost();
-      updateCamera();
-    } else if(mode === 'commander'){ updateCamera(); }
-    else if(mode === 'satellite'){ updateSatelliteCamera(); }
-
-    if(fighter) updateFighter(dt);
-    if(missileCamTarget) updateMissileCamera();
-
-    if(fighterBombCooldown > 0){
-      fighterBombCooldown -= dt;
-      const btn = document.getElementById('btn-fire');
-      if(fighterBombCooldown > 0){ btn.classList.add('cd'); btn.setAttribute('data-cd', Math.ceil(fighterBombCooldown)); }
-      else { btn.classList.remove('cd'); btn.removeAttribute('data-cd'); }
-    }
-
-    updateSmoke(dt);
-
-    for(const t of samTrucks){ if(t.cooldown > 0) t.cooldown -= dt; }
-    cloudGroup.rotation.y += dt * 0.005;
-
-    if(NET && NET.ws && NET.ws.readyState === 1 && now - lastNetSend > 50){ lastNetSend = now; sendMoveToServer(); }
-
-    if(gameRunning){
-      document.getElementById('r-money').textContent = Math.floor(player.money);
-      document.getElementById('r-energy').textContent = `${Math.max(0, player.energyCap + player.energyUsed)}/${player.energyCap}`;
-      document.getElementById('r-income').textContent = `+${Math.round(player.income)}/s`;
-      drawMinimap();
-    }
-
-    if(missileCamTarget){ renderer.render(scene, missileCam); }
-    else if(mode === 'satellite'){ renderer.render(scene, satCam); }
-    else { renderer.render(scene, camera); }
-  } catch(err){ console.error('[ERROR-animate]', err); }
+    state.mqtt.publish(topicPeer(state.room, peerId, 'answer'), JSON.stringify({
+      from: state.myId,
+      sdp: pc.localDescription
+    }));
+  } catch (err) {
+    console.error('خطا در handleOffer:', err);
+  }
 }
-animate();
 
-console.log('[GAME] Initialized. Online-only mode with full server sync.');
+async function handleAnswer(peerId, sdp) {
+  const peer = state.peers[peerId];
+  if (!peer) return;
+  try {
+    await peer.pc.setRemoteDescription(new RTCSessionDescription(sdp));
+  } catch (err) {
+    console.error('خطا در handleAnswer:', err);
+  }
+}
+
+async function handleIce(peerId, candidate) {
+  const peer = state.peers[peerId];
+  if (!peer) return;
+  try {
+    await peer.pc.addIceCandidate(new RTCIceCandidate(candidate));
+  } catch (err) {
+    console.error('خطا در addIceCandidate:', err);
+  }
+}
+
+function closePeer(peerId) {
+  const peer = state.peers[peerId];
+  if (peer) {
+    try { peer.pc.close(); } catch {}
+    delete state.peers[peerId];
+  }
+  removeAudioEl(peerId);
+  updatePeerCount();
+}
+
+// ============================================================
+// میکروفون
+// ============================================================
+async function startMic() {
+  try {
+    state.localStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      }
+    });
+
+    // ★★★ مهم: صدای خودم را پخش نمی‌کنم ★★★
+    // localStream فقط به senders اضافه می‌شود، به هیچ audio element وصل نمی‌شود.
+
+    // افزودن track به همه peerهای موجود
+    for (const peerId in state.peers) {
+      const peer = state.peers[peerId];
+      state.localStream.getAudioTracks().forEach(track => {
+        const sender = peer.pc.addTrack(track, state.localStream);
+        peer.senders.push(sender);
+      });
+      // Renegotiate در صورت نیاز
+      if (peer.pc.signalingState === 'stable') {
+        try {
+          const offer = await peer.pc.createOffer();
+          await peer.pc.setLocalDescription(offer);
+          state.mqtt.publish(topicPeer(state.room, peerId, 'offer'), JSON.stringify({
+            from: state.myId,
+            sdp: peer.pc.localDescription
+          }));
+        } catch (e) { console.warn(e); }
+      }
+    }
+
+    // تحلیل سطح صدا (فقط برای نمایش)
+    setupLevelMeter();
+
+    state.micActive = true;
+    micBtn.classList.add('active');
+    setStatus('🔴 میکروفون فعال است — صدای شما برای همه پخش می‌شود', 'connected');
+  } catch (err) {
+    console.error('خطای میکروفون:', err);
+    setStatus('❌ دسترسی به میکروفون ممکن نیست: ' + err.message, 'error');
+  }
+}
+
+function stopMic() {
+  if (state.localStream) {
+    state.localStream.getTracks().forEach(t => t.stop());
+    state.localStream = null;
+  }
+  for (const peerId in state.peers) {
+    const peer = state.peers[peerId];
+    peer.senders.forEach(sender => {
+      try { peer.pc.removeTrack(sender); } catch {}
+    });
+    peer.senders = [];
+    // Renegotiate
+    if (peer.pc.signalingState === 'stable') {
+      peer.pc.createOffer().then(offer => {
+        return peer.pc.setLocalDescription(offer);
+      }).then(() => {
+        state.mqtt.publish(topicPeer(state.room, peerId, 'offer'), JSON.stringify({
+          from: state.myId,
+          sdp: peer.pc.localDescription
+        }));
+      }).catch(() => {});
+    }
+  }
+  stopLevelMeter();
+  state.micActive = false;
+  micBtn.classList.remove('active');
+  setStatus('⚪ میکروفون غیرفعال شد', '');
+}
+
+// ============================================================
+// نمایشگر سطح صدا
+// ============================================================
+function setupLevelMeter() {
+  if (!state.localStream) return;
+  state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = state.audioCtx.createMediaStreamSource(state.localStream);
+  state.analyser = state.audioCtx.createAnalyser();
+  state.analyser.fftSize = 512;
+  src.connect(state.analyser);
+
+  const data = new Uint8Array(state.analyser.frequencyBinCount);
+  const tick = () => {
+    if (!state.analyser) return;
+    state.analyser.getByteFrequencyData(data);
+    let sum = 0;
+    for (let i = 0; i < data.length; i++) sum += data[i];
+    const avg = sum / data.length;
+    levelBar.style.width = Math.min(100, avg * 1.6) + '%';
+    state.levelRafId = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function stopLevelMeter() {
+  if (state.levelRafId) cancelAnimationFrame(state.levelRafId);
+  state.levelRafId = null;
+  if (state.audioCtx) { state.audioCtx.close().catch(()=>{}); state.audioCtx = null; }
+  state.analyser = null;
+  levelBar.style.width = '0%';
+}
+
+// ============================================================
+// رویدادها
+// ============================================================
+joinBtn.addEventListener('click', async () => {
+  const room = roomInput.value.trim() || 'room-default';
+  if (state.room) {
+    // اگر قبلاً وارد شده، ابتدا خارج شو
+    leaveRoom();
+  }
+  joinBtn.disabled = true;
+  setStatus('🔄 در حال اتصال به بروکر MQTT...');
+  const ok = await connectMQTT();
+  if (!ok) {
+    setStatus('❌ اتصال به بروکر MQTT ناموفق بود', 'error');
+    joinBtn.disabled = false;
+    return;
+  }
+  await joinRoom(room);
+  joinBtn.disabled = false;
+});
+
+micBtn.addEventListener('click', async () => {
+  if (!state.micActive) {
+    micBtn.disabled = true;
+    await startMic();
+    micBtn.disabled = false;
+  } else {
+    stopMic();
+  }
+});
+
+function leaveRoom() {
+  // اعلام خروج
+  if (state.mqtt && state.mqttConnected && state.room) {
+    state.mqtt.publish(topic(state.room, 'bye'), JSON.stringify({ peerId: state.myId }));
+    for (const peerId in state.peers) closePeer(peerId);
+    try { state.mqtt.end(true); } catch {}
+  }
+  state.mqtt = null;
+  state.mqttConnected = false;
+  state.room = null;
+  if (state.micActive) stopMic();
+  updatePeerCount();
+  setStatus('از اتاق خارج شدید');
+}
+
+// ============================================================
+// شروع
+// ============================================================
+roomInput.value = 'room-' + Math.random().toString(36).slice(2, 7);
+setStatus('نام اتاق را وارد کرده و «ورود به اتاق» را بزنید');
+
+window.addEventListener('beforeunload', leaveRoom);
 </script>
 </body>
 </html>
